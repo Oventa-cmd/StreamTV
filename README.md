@@ -32,6 +32,10 @@ IPTV-Player für Fire TV / Android TV im Apple-Stil (WebView-App, Oberfläche li
 - Serien- und Film-Empfehlungen (TMDB), persönlich mit dem Serien-Watchlist-Konto
 - **Watchlist-Sync:** ab 90 % gesehen wird die Folge im Watchlist-Konto eingetragen (Status „watching“, nach der letzten Folge „done“); offline wird nachgetragen
 
+**Design (V2)**
+- Standard-Design **„Nebula“**: dunkel, Akzentverlauf (Violett → Cyan), stark abgerundet, Glas bei Menüs/Dialogen/Player-Buttons, leuchtende Fortschrittsleiste; Akzentfarbe wählbar (Nebula, Koralle, Smaragd, Ozean, Rosa, Gold, Weiß). Alle Werte als CSS-Variablen in `nebula.css` (`--accent-1`, `--accent-2`, `--radius`, `--blur` …)
+- Menüpunkte (Serien, Filme, Sport, Live-TV) unter Einstellungen → Allgemein ausblendbar; Detailseiten zeigen die Besetzung als runde Porträts
+
 **Sonstiges**
 - ProtonVPN-Anbindung (Autostart, „nur mit VPN abspielen“)
 - **App-Update:** prüft höchstens alle 12 h die neueste GitHub-Version; unter „Einstellungen → App-Update“ lässt sie sich direkt in der App laden und installieren (einmalig „Unbekannte Apps installieren“ erlauben), alternativ per ADB

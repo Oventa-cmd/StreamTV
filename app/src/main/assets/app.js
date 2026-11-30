@@ -16,7 +16,7 @@ const DEMO_URL = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
 const DEMO = ['Nachrichten', 'Nachrichten', 'Sport', 'Sport', 'Filme', 'Filme']
   .map((g, i) => ({ id: 'demo_' + i, src: 'demo', name: `Demo ${g} ${i % 2 + 1}`, group: g, logo: '', url: DEMO_URL }));
 let navY = 0, navYAt = 0;   // Ziel des laufenden Seiten-Scrollens (siehe pageScrollTo)
-const DEFAULT_SETTINGS = { autoRefresh: true, vpnAuto: true, vpnReq: false, tmdbKey: '', hideLive: [], hideSeries: [], hideVod: [], lite: false, theme: 'graphite', skin: 'glass', saver: 5, nativeVod: true };
+const DEFAULT_SETTINGS = { autoRefresh: true, vpnAuto: true, vpnReq: false, tmdbKey: '', hideLive: [], hideSeries: [], hideVod: [], lite: false, theme: 'nebula', skin: 'nebula', accent: 'nebula', hideTabs: [], saver: 5, nativeVod: true };
 
 let state = { channels: [], favs: [], recent: [], sources: [], settings: { ...DEFAULT_SETTINGS }, cat: 'Alle', view: 'home' };
 let playerOpen = false, sheetOpen = false, currentId = null, osdTimer = null, lastFocus = null, playerFocus = null, vod = null, editId = null, xtFmt = 'm3u8';
@@ -30,6 +30,7 @@ function load() {
     state.recent = JSON.parse(localStorage.getItem(KEY.recent) || '[]');
     state.sources = JSON.parse(localStorage.getItem(KEY.src) || '[]');
     state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(KEY.set) || '{}') };
+    migrateSettings(state.settings);
     if (raw !== null) { chSaved.ref = state.channels; chSaved.len = state.channels.length; }   // schon gespeichert
   } catch (e) { state.channels = DEMO.map(c => ({ ...c })); }
   for (const c of state.channels) if (!c.src) c.src = c.url === DEMO_URL ? 'demo' : 'manual';
@@ -38,6 +39,20 @@ function load() {
 /* Die Senderliste ist oft mehrere MB groß – nur schreiben, wenn sie sich geändert hat (neue Liste oder andere Länge;
    Änderungen an einzelnen Sendern setzen chSaved.ref = null). */
 const chSaved = { ref: null, len: -1 };
+/** V2: einmalig auf das neue Design „Nebula“ umstellen – nur wer bisher das alte Standard-Design „Glas“ hatte.
+ *  Bewusst gewählte Designs (Kino, Minimal, Neon) und alle übrigen Einstellungen bleiben unverändert. */
+function migrateSettings(s) {
+  if (s.v2) return;
+  const raw = (() => { try { return JSON.parse(localStorage.getItem(KEY.set) || 'null'); } catch (e) { return null; } })();
+  if (raw) {   // bestehende Installation (Neuinstallationen bekommen ohnehin die Standardwerte)
+    if (!raw.skin || raw.skin === 'glass') { s.skin = 'nebula'; s.theme = !raw.theme || raw.theme === 'graphite' || raw.theme === 'wave-blue' ? 'nebula' : raw.theme; }
+    else if (!raw.theme) s.theme = 'graphite';   // alter Standard-Hintergrund bleibt bei Kino/Minimal/Neon erhalten
+  }
+  if (!s.accent) s.accent = 'nebula';
+  if (!Array.isArray(s.hideTabs)) s.hideTabs = [];
+  s.v2 = 1;
+  try { localStorage.setItem(KEY.set, JSON.stringify(s)); } catch (e) {}
+}
 function persist() {
   try {
     if (state.channels !== chSaved.ref || state.channels.length !== chSaved.len) {
@@ -888,6 +903,12 @@ async function openSheet(key) {
     try { const d = await TM.details(p.type, p.id); if (sheetOpen && !ip) renderSheet(p, d); } catch (e) {}
   }
 }
+/** Besetzung als runde Porträts (TMDB, nur Darsteller mit Foto). */
+function castHTML(d) {
+  const c = d && d.cast;
+  if (!c || !c.length) return '';
+  return `<div class="cast" aria-label="Besetzung">${c.slice(0, 10).map(x => `<span class="cast-p"><span class="ph"><img src="${TM.IMG}w185${esc(x.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><b>${esc(x.n)}</b>${x.r ? `<small>${esc(x.r)}</small>` : ''}</span>`).join('')}</div>`;
+}
 function renderSheet(p, d) {
   const key = p.type + ':' + p.id;
   const bd = (d && d.backdrop_path) || p.backdrop;
@@ -908,6 +929,7 @@ function renderSheet(p, d) {
     <div class="meta">${esc(meta)}</div>
     <p class="ov">${esc((d && d.overview) || p.overview || 'Keine Beschreibung vorhanden.')}</p>
     ${prov.length ? `<div class="prov">${prov.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}
+    ${castHTML(d)}
     <div class="btn-row">
       <button class="btn primary focusable" id="shIptv" data-iptv="${key}">▶ Beim Anbieter suchen</button>
       ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? '✓ Watchlist' : '+ Auf die Watchlist'}</button>` : ''}
@@ -1122,6 +1144,7 @@ function renderIptv(focusResume) {
       <div class="meta ${ip.status === 'error' ? 'err' : ''}">${esc(sub)}</div>
       ${ov ? `<p class="ep-ov">${esc(ov)}</p>` : ''}
       <div class="btn-row">${btns.join('')}</div>
+      ${ip.status === 'show' ? castHTML(d) : ''}
     </div>
     <div class="ip-body">${body}</div>`;
   if (ip.status === 'show' && !ip.d && p.id > 0 && !ip.dBusy && TM.key()) {   // Beschreibung & Logo nachladen
@@ -3548,7 +3571,7 @@ document.addEventListener('keydown', e => {
   if (state.view === 'manage' && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); closeManage(); return; }
   // Reiterleiste: ◀ ▶ wechselt den Reiter sofort, ohne OK
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && a && a.closest && a.closest('.tabbar') && !sheetOpen) {
-    const tabs = $$('.tabbar [data-view]'), nx = tabs[tabs.indexOf(a) + (e.key === 'ArrowRight' ? 1 : -1)];
+    const tabs = $$('.tabbar [data-view]').filter(b => !b.classList.contains('hidden')), nx = tabs[tabs.indexOf(a) + (e.key === 'ArrowRight' ? 1 : -1)];
     if (nx) { e.preventDefault(); tabPreview(nx); return; }
   }
   // Billboard (Top-Empfehlungen): ◀ am ersten / ▶ am letzten Button blättert durch die Titel
@@ -3878,7 +3901,13 @@ $$('#saverSeg [data-saver]').forEach(b => b.addEventListener('click', () => { st
 $('#saverNow').addEventListener('click', () => openSaver());
 $$('#themeSeg [data-theme]').forEach(b => b.addEventListener('click', () => { state.settings.theme = b.dataset.theme; persist(); applyTheme(); b.focus({ preventScroll: true }); }));
 // Design wählen: setzt auch den passenden Hintergrund (danach frei änderbar)
-const SKIN_BG = { glass: 'wave-blue', cinema: 'black', minimal: 'wave-mono', neon: 'wave-neon' };
+const SKIN_BG = { nebula: 'nebula', glass: 'wave-blue', cinema: 'black', minimal: 'wave-mono', neon: 'wave-neon' };
+$$('#accentSeg [data-accent]').forEach(b => b.addEventListener('click', () => { state.settings.accent = b.dataset.accent; persist(); applyTheme(); b.focus({ preventScroll: true }); }));
+$$('#tabsSeg [data-tab]').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.tab, h = new Set(state.settings.hideTabs || []);
+  h.has(t) ? h.delete(t) : h.add(t);
+  state.settings.hideTabs = [...h]; persist(); applyTabs(); b.focus({ preventScroll: true });
+}));
 $$('#skinSeg [data-skin]').forEach(b => b.addEventListener('click', () => {
   state.settings.skin = b.dataset.skin;
   if (SKIN_BG[b.dataset.skin]) state.settings.theme = SKIN_BG[b.dataset.skin];
@@ -4124,6 +4153,15 @@ window.onUpdState = (st, info, which) => {
 function updateHeader() {
   $('header').classList.toggle('scrolled', state.view !== 'home' || window.scrollY > 40);
 }
+/** Ausgeblendete Menüpunkte (Einstellungen → Menüpunkte). Ist der aktive Reiter betroffen, geht es zurück auf „Start“. */
+const HIDEABLE_TABS = ['series', 'movies', 'sport', 'live'];
+function applyTabs() {
+  const h = new Set((state.settings.hideTabs || []).filter(t => HIDEABLE_TABS.includes(t)));
+  HIDEABLE_TABS.forEach(t => $$(`.tabbar [data-view="${t}"]`).forEach(b => b.classList.toggle('hidden', h.has(t))));
+  $$('#tabsSeg [data-tab]').forEach(b => { b.classList.toggle('sel', !h.has(b.dataset.tab)); b.setAttribute('aria-pressed', String(!h.has(b.dataset.tab))); });
+  if (h.has(state.view)) show('home');
+  moveTabInd();
+}
 function moveTabInd() {
   const ind = $('.tab-ind'), b = $('.tabbar button.active');
   if (!ind) return;
@@ -4147,6 +4185,11 @@ function applyTheme() {
   const k = state.settings.skin || 'glass';
   document.documentElement.dataset.skin = k;
   $$('#skinSeg [data-skin]').forEach(b => b.classList.toggle('sel', b.dataset.skin === k));
+  const ac = state.settings.accent || 'nebula';
+  document.documentElement.dataset.accent = ac;
+  $$('#accentSeg [data-accent]').forEach(b => b.classList.toggle('sel', b.dataset.accent === ac));
+  const ar = $('#accentRow'); if (ar) ar.classList.toggle('hidden', k !== 'nebula');
+  applyTabs();
   const tc = $('meta[name=theme-color]'); if (tc) tc.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#000';
 }
 window.addEventListener('scroll', updateHeader, { passive: true });
