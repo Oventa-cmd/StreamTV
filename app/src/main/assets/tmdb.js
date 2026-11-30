@@ -249,7 +249,7 @@ const TM = {
       backdrop: o.backdrop_path || null, poster: o.poster_path || null,
       overview: o.overview || '',
       year: String(o.first_air_date || o.release_date || '').slice(0, 4),
-      vote: Number(o.vote_average) || 0, reason: null
+      vote: Number(o.vote_average) || 0, g: o.genre_ids || [], reason: null
     };
   },
   picks(j, force) { return (j.results || []).map(o => this.pick(o, force || o.media_type)).filter(Boolean); },

@@ -189,3 +189,79 @@ html #gate button:focus{outline:none;box-shadow:0 0 0 3px rgba(255,255,255,.35),
 html #gate button.l{background:none;color:rgba(235,235,245,.6)}
 html #gate button.l:focus{color:#fff;box-shadow:none;text-decoration:underline}
 .tabbar button{white-space:nowrap;flex:0 0 auto}
+
+/* =====================================================================
+   Startseiten-Leiste (Featured-Karussell) – gilt für alle Designs
+   ===================================================================== */
+.hero[data-h=s]{height:min(56vh,480px);padding-bottom:6.2rem}
+.hero[data-h=l]{height:min(92vh,860px)}
+.hero.off{height:calc(var(--hdr) + 1rem);padding:0}
+.hero.off>*{display:none!important}
+.hero.off+.hero-cfg+#homeTop,.hero.off~#homeTop{margin-top:0}
+/* Trailer liegt über dem Standbild, unter dem Verlauf */
+.hero-vid{position:absolute;inset:0;opacity:0;transition:opacity 1.2s var(--ease-out);pointer-events:none;overflow:hidden}
+.hero-vid.show{opacity:1}
+.hero-vid iframe{position:absolute;left:50%;top:50%;width:177.78vh;min-width:100%;height:56.25vw;min-height:100%;transform:translate(-50%,-50%);border:0}
+/* Katalog-Titel ohne Querformat-Bild: unscharfes Cover als Hintergrund + Plakat rechts */
+.hero.poster-mode .hero-bg{filter:blur(28px) saturate(140%) brightness(.55);transform:scale(1.15)}
+.hero-poster{position:absolute;right:calc(var(--pad) + 3.5rem);top:50%;z-index:1;transform:translateY(-46%);pointer-events:none}
+.hero-poster img{display:block;height:min(52vh,420px);aspect-ratio:2/3;object-fit:cover;border-radius:var(--radius,18px);box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.08);animation:rise .8s var(--ease-out) both}
+.hero-poster img.chlogo{object-fit:contain;aspect-ratio:16/9;height:auto;width:min(30vw,360px);padding:8%;background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.hero[data-h=s] .hero-poster img{height:min(36vh,300px)}
+/* Infos */
+.hb-meta{display:flex;flex-wrap:wrap;gap:.35rem .9rem;align-items:center}
+.hb-meta span{white-space:nowrap}
+.hb-star{color:var(--yellow)}
+.hb-genres{display:flex;flex-wrap:wrap;gap:.4rem;margin:-.1rem 0 .85rem}
+.hb-genres span{padding:.22rem .7rem;border-radius:999px;font-size:.76rem;font-weight:600;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.hb-live{display:inline-block;padding:.12rem .45rem;border-radius:.4rem;font-size:.66rem;font-weight:800;letter-spacing:.06em;background:#ff453a;color:#fff}
+.hero.no-logo .hero-logo{display:none}
+.hero.no-meta .hb-meta,.hero.no-genres .hb-genres,.hero.no-overview .ov,.hero.no-buttons .hb-btns,.hero.no-dots .hero-dots,.hero.no-arrows .hero-arrow{display:none}
+/* Punkte: klickbar */
+.hero-dots button{width:.5rem;height:.5rem;padding:0;border-radius:50%;background:rgba(255,255,255,.3);transition:all .45s var(--spring)}
+.hero-dots button.on{background:#fff;width:1.4rem;border-radius:1rem}
+html[data-skin=nebula] .hero-dots button.on{background:var(--accent-grad);box-shadow:0 0 10px rgba(var(--accent-2-rgb),.6)}
+.hero-dots button:hover{background:rgba(255,255,255,.7)}
+/* Pfeile: nur mit Maus/Trackpad sichtbar (TV: ◀▶ auf den Buttons, Handy: wischen) */
+.hero-arrow{position:absolute;top:50%;z-index:3;width:2.9rem;height:2.9rem;margin-top:-1.45rem;border-radius:50%;display:none;place-items:center;color:#fff;
+  background:rgba(20,18,36,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);opacity:0;transition:opacity .3s,transform .3s var(--spring),background .2s}
+.hero-arrow svg{width:1.3rem;height:1.3rem}
+.hero-arrow.prev{left:1rem}.hero-arrow.next{right:1rem}
+@media (hover:hover) and (pointer:fine){.hero-arrow{display:grid}.hero:hover .hero-arrow{opacity:1}}
+.hero-arrow:hover{transform:scale(1.1);background:rgba(255,255,255,.22)}
+/* Zahnrad */
+.hero-gear{position:absolute;top:calc(var(--hdr) + .6rem);right:var(--pad);z-index:3;width:2.5rem;height:2.5rem;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.8);
+  background:rgba(20,18,36,.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);opacity:.55;transition:opacity .25s,transform .35s var(--spring),background .2s}
+.hero-gear svg{width:1.2rem;height:1.2rem}
+.hero:hover .hero-gear{opacity:1}
+.hero-gear:focus{opacity:1;background:#fff;color:#000;transform:scale(1.1) rotate(45deg)}
+html[data-skin=nebula] .hero-gear:focus{background:var(--accent-grad);color:var(--accent-ink)}
+/* Einstellungs-Panel unter der Leiste */
+.hero-cfg{position:relative;z-index:3;max-width:900px;padding-top:1.2rem;animation:rise .45s var(--ease-out) both}
+.hb-cfg-head b{display:block;font-size:1.3rem;font-weight:800;letter-spacing:-.02em}
+.hb-cfg-head small{display:block;color:var(--mut);font-size:.82rem;margin:.15rem 0 .8rem}
+.hb-field{max-width:16rem}
+.hb-cfg-acts{margin-top:1rem}
+.hero-cfg .theme-dots button{padding:.4rem .8rem}
+#view-home .hero-cfg:not(.hidden)~#homeTop{margin-top:1rem}
+
+/* ---------- Handy: Bild oben, Text darunter, Buttons volle Breite ---------- */
+@media (max-width:700px){
+  .hero,.hero[data-h]{height:auto;min-height:0;padding:calc(var(--hdr) + 42vw) var(--pad) 3.2rem;display:block}
+  .hero[data-h=s]{padding-top:calc(var(--hdr) + 30vw)}
+  .hero[data-h=l]{padding-top:calc(var(--hdr) + 62vw)}
+  .hero::after{background:linear-gradient(to top,var(--bg) 0%,var(--bg) 38%,rgba(var(--bgr),.55) 62%,transparent 85%)!important}
+  .hero-content{max-width:100%}
+  .hero h1{font-size:2rem}
+  .hero-logo{max-width:70%;max-height:5rem}
+  .hero p.ov{-webkit-line-clamp:2;font-size:.92rem}
+  .hb-btns{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  .hb-btns .btn{width:100%;padding:.75rem .8rem}
+  .hb-btns .btn:only-child{grid-column:1/-1}
+  .hero-dots,.hero[data-h] .hero-dots{left:0;right:0;bottom:1.1rem;justify-content:center}
+  .hero-poster{display:none}
+  .hero.poster-mode .hero-bg{filter:none;transform:none;background-position:center 25%}
+  .hb-btns .btn{white-space:nowrap;font-size:.9rem}
+  #homeTop{margin-top:0}
+  .hero-gear{top:auto;bottom:.5rem;right:var(--pad);width:2.2rem;height:2.2rem}
+}

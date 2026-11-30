@@ -34,6 +34,7 @@ IPTV-Player für Fire TV / Android TV im Apple-Stil (WebView-App, Oberfläche li
 
 **Design (V2)**
 - Standard-Design **„Nebula“**: dunkel, Akzentverlauf (Violett → Cyan), stark abgerundet, Glas bei Menüs/Dialogen/Player-Buttons, leuchtende Fortschrittsleiste; Akzentfarbe wählbar (Nebula, Koralle, Smaragd, Ozean, Rosa, Gold, Weiß). Alle Werte als CSS-Variablen in `nebula.css` (`--accent-1`, `--accent-2`, `--radius`, `--blur` …)
+- **Startseiten-Leiste (Karussell):** große Titel-Leiste mit Hintergrundbild, Logo/Titel, Jahr, Bewertung, Genres, Beschreibung, „Jetzt ansehen“ / „Mehr Infos“; wechselt alle 8 s (pausiert bei Maus/Fokus), Wischen, Pfeile, Punkte. Quelle: Mischung (Top-Titel + zufällig aus dem eigenen Katalog), Top-Titel, Zufällig oder Favoriten; Filter nach Kategorie, Genre, Jahr. Zahnrad: Einstellungen pro Gerät, „Für alle Geräte übernehmen“ (Konto) und Sperre (freigeben unter Einstellungen → Allgemein). Trailer optional, nur im Browser
 - Menüpunkte (Serien, Filme, Sport, Live-TV) unter Einstellungen → Allgemein ausblendbar; Detailseiten zeigen die Besetzung als runde Porträts
 
 **Sonstiges**

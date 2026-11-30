@@ -236,7 +236,7 @@ const SYNC = {
     try {
       if (changed.has('streamtv.favs')) state.favs = JSON.parse(localStorage.getItem('streamtv.favs') || '[]');
       if (changed.has('streamtv.recent')) state.recent = JSON.parse(localStorage.getItem('streamtv.recent') || '[]');
-      if (changed.has('streamtv.settings')) { state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('streamtv.settings') || '{}') }; applyTheme(); }
+      if (changed.has('streamtv.settings')) { state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('streamtv.settings') || '{}') }; applyTheme(); if (typeof setupHero === 'function') setupHero(); }
       if (changed.has('streamtv.tracks')) TRK.p = null;
       if (changed.has('streamtv.remind')) SP.rem = null;
       if (changed.has(VP.STORE)) VP.share();

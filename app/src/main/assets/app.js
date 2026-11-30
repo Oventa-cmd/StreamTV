@@ -556,6 +556,10 @@ function renderSettings() {
   $('#catOpenSub').textContent = nl || ns || nv ? `Live-TV: ${nl} · Serien: ${ns} · Filme: ${nv} ausgeblendet` : 'Alle Kategorien sichtbar';
   const wk = ST.sum(ST.day(Date.now() - 6 * 864e5), ST.day());
   $('#statsOpenSub').textContent = `${fmtDur(Object.values(wk.t).reduce((a, b) => a + b, 0))} in den letzten 7 Tagen`;
+  const hl = HB.locked();
+  $('#heroUnlock').classList.toggle('hidden', !hl);
+  $('#heroSetOpen').classList.toggle('hidden', hl);
+  $('#heroSetSub').textContent = hl ? 'Zentral gesperrt – gilt auf allen Geräten' : 'Quelle, Anzahl, Wechsel, Höhe, sichtbare Elemente';
   $('#manageOpenSub').textContent = `${state.channels.length} Kanäle · ${state.favs.length} Favoriten`;
 }
 function renderWlGroup() {
@@ -614,33 +618,7 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.add('off'), 3500);
 }
 
-/* ================= Hero (Top-Serien, sonst Live-Sender) ================= */
-let heroItems = [], heroIdx = 0, heroTimer = null;
-function setupHero() {
-  // Billboard: abwechselnd Top-Serien und Top-Filme der Woche (nur, was der Anbieter hat)
-  const tv = (availList('top', 'tv') || []).filter(p => p.backdrop).slice(0, 4);
-  const mv = (availList('mTop', 'movie') || []).filter(p => p.backdrop).slice(0, 3);
-  heroItems = [];
-  for (let i = 0; i < Math.max(tv.length, mv.length); i++) { if (tv[i]) heroItems.push(tv[i]); if (mv[i]) heroItems.push(mv[i]); }
-  heroIdx = 0;
-  renderHero();
-  clearInterval(heroTimer);
-  if (heroItems.length > 1) heroTimer = setInterval(() => {
-    if (state.view !== 'home' || playerOpen || sheetOpen || $('#hero').contains(document.activeElement)) return;
-    heroIdx = (heroIdx + 1) % heroItems.length;
-    renderHero();
-  }, 9000);
-}
-let heroFlipAt = 0;
-/** Billboard per Fernbedienung weiterblättern; Fokus bleibt auf dem gleichen Button. */
-function heroFlip(step, from) {
-  heroFlipAt = Date.now();
-  const which = from && from.dataset && from.dataset.play ? 'play' : 'show';
-  heroIdx = (heroIdx + step + heroItems.length) % heroItems.length;
-  renderHero();
-  const b = $(`#heroContent [data-${which}]`);
-  if (b) b.focus({ preventScroll: true });
-}
+/* ================= Billboard: Hintergrund & Einblendung (Steuerung in hero.js) ================= */
 let heroLayer = 0, heroShown = '', heroAnimKey = '';
 /** Hintergrund weich überblenden (zwei Ebenen, Ken-Burns-Zoom). */
 function heroBackdrop(url) {
@@ -664,40 +642,6 @@ function heroEnter(key) {
   heroAnimKey = key;
   const box = $('#heroContent');
   box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter');
-}
-function renderHero() {
-  const box = $('#heroContent');
-  if (heroItems.length) {
-    const p = heroItems[heroIdx];
-    heroBackdrop(`${TM.IMG}w1280${p.backdrop}`);
-    const d = TM.details_[p.type + ':' + p.id];
-    const logo = d && TM.pickLogo(d);
-    const film = p.type === 'movie';
-    box.innerHTML = `<div class="eyebrow"><span class="t10">TOP<b>10</b></span>Platz ${TM.list(film ? 'mTop' : 'top').indexOf(p) + 1} der ${film ? 'Filme' : 'Serien'} diese Woche</div>
-      ${logo ? `<img class="hero-logo" src="${TM.IMG}w500${logo}" alt="">` : `<h1>${esc(p.title)}</h1>`}
-      <div class="meta">${esc(TM.info(p))}</div>
-      <p class="ov">${esc(p.overview)}</p>
-      <div class="btn-row"><button class="btn primary focusable" data-play="${p.type}:${p.id}">▶ Abspielen</button>
-      <button class="btn focusable" data-show="${p.type}:${p.id}">Details</button></div>`;
-    $('#heroDots').innerHTML = heroItems.map((_, i) => `<i class="${i === heroIdx ? 'on' : ''}"></i>`).join('');
-    heroEnter('tmdb:' + p.id);
-    if (!d) TM.details(p.type, p.id).then(() => {
-      if (heroItems[heroIdx] !== p) return;
-      const f = document.activeElement, w = f && f.closest && f.closest('#hero') ? (f.dataset.play ? 'play' : 'show') : null;
-      renderHero();
-      if (w) { const b = $(`#heroContent [data-${w}]`); if (b) b.focus({ preventScroll: true }); }
-    }).catch(() => {});
-    return;
-  }
-  heroBackdrop('');
-  $('#heroDots').innerHTML = '';
-  // Kein Sender als Billboard: solange die Top-Titel laden, ein ruhiger Platzhalter
-  const ready = TM.key() && (state.sources.length || !XS.accounts().length);
-  box.innerHTML = ready
-    ? `<div class="eyebrow"><span class="t10">TOP<b>10</b></span>Serien &amp; Filme diese Woche</div><h1 class="hero-wait">Lade Top-Titel …</h1>`
-    : `<div class="eyebrow">Willkommen</div><h1>StreamTV</h1><p class="ov">${TM.key() ? 'Füge unter „Einstellungen“ eine M3U-Playlist oder einen Xtream-Zugang hinzu.' : 'Melde dich unter „Einstellungen“ mit deinem Watchlist-Konto an oder hinterlege einen TMDB-Schlüssel, um die Top-Serien und -Filme zu sehen.'}</p>
-       <div class="btn-row"><button class="btn primary focusable" data-view="settings">Einrichten</button></div>`;
-  heroEnter(ready ? 'wait' : 'setup');
 }
 
 /* ================= Neue Folgen (Watchlist + TMDB) ================= */
@@ -1340,7 +1284,7 @@ function catalogMore(kind, force) {
   S.shown = n;
 }
 /** Katalog-Titel in der bestehenden Staffel-/Folgen- bzw. Filmansicht öffnen. */
-function openCatalogItem(kind, i) {
+function openCatalogItem(kind, i, autoplay) {
   const x = CAT[kind].items && CAT[kind].items[i];
   if (!x || sheetOpen) return;
   lastFocus = document.activeElement; sheetOpen = true;
@@ -1349,7 +1293,7 @@ function openCatalogItem(kind, i) {
   sheetAnim();
   $('#sheetBd').style.backgroundImage = x.it.cover ? `url("${x.it.cover.replace(/"/g, '%22')}")` : 'none';
   const p = { type: kind === 'vod' ? 'movie' : 'tv', id: x.it.tmdb || 0, title: cleanName(x.it.name), backdrop: null, poster: null };
-  ip = { p, d: null, status: 'loadingShow', msg: '', hits: [{ acc: x.acc, it: x.it, s: 100 }], sel: null, info: null, season: null, token: Date.now(), cat: true };
+  ip = { p, d: null, status: 'loadingShow', msg: '', hits: [{ acc: x.acc, it: x.it, s: 100 }], sel: null, info: null, season: null, token: Date.now(), cat: true, autoplay: autoplay ? {} : null };
   pushOverlay('iptv');
   $('#sheet').classList.add('iptv');
   selectHit(0);
@@ -1862,6 +1806,7 @@ window.addEventListener('popstate', () => {
   else if (top === 'player') closePlayer(true);
   else if (top === 'iptv') closeIptv(true);
   else if (top === 'sheet') closeSheet(true);
+  else if (top === 'herocfg') closeHeroCfg(true);
 });
 // Wird von der App aufgerufen, wenn kein Overlay offen ist: erst zur Startseite, dann beenden
 function handleBack() {
@@ -3567,6 +3512,7 @@ document.addEventListener('keydown', e => {
   const typing = a && ((a.tagName === 'INPUT' && !a.readOnly) || a.tagName === 'TEXTAREA');
   if (sheetOpen && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); ip ? closeIptv() : closeSheet(); return; }
   if (typing && !['ArrowUp', 'ArrowDown', 'Escape'].includes(e.key)) return;
+  if (HB.cfgOpen && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); closeHeroCfg(); return; }
   if (state.view === 'cats' && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); closeCats(); return; }
   if (state.view === 'manage' && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); closeManage(); return; }
   // Reiterleiste: ◀ ▶ wechselt den Reiter sofort, ohne OK
@@ -3576,7 +3522,7 @@ document.addEventListener('keydown', e => {
   }
   // Billboard (Top-Empfehlungen): ◀ am ersten / ▶ am letzten Button blättert durch die Titel
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && a && a.closest && a.closest('#heroContent') && heroItems.length > 1 && !sheetOpen) {
-    const btns = $$('#heroContent .focusable'), i = btns.indexOf(a), right = e.key === 'ArrowRight';
+    const btns = $$('#heroContent .focusable'), i = btns.indexOf(a), right = e.key === 'ArrowRight';   // ◀ am ersten / ▶ am letzten Button
     if (right ? i === btns.length - 1 : i === 0) { e.preventDefault(); if (!e.repeat || Date.now() - heroFlipAt > 350) heroFlip(right ? 1 : -1, a); return; }
   }
   if (WLM.on) {
@@ -3621,6 +3567,16 @@ document.addEventListener('click', e => {
   if (ipo) { openIptv(ipo.dataset.iptv); return; }
   const ls = t.closest('[data-livesearch]');
   if (ls) { liveSearch(ls.dataset.livesearch); return; }
+  if (t.closest('#heroCfg') && heroCfgClick(t)) return;
+  if (t.closest('#heroGear')) { openHeroCfg(); return; }
+  if (t.closest('#heroPrev')) { heroFlip(-1); return; }
+  if (t.closest('#heroNext')) { heroFlip(1); return; }
+  const hd = t.closest('[data-hdot]');
+  if (hd) { heroGo(Number(hd.dataset.hdot)); return; }
+  const hp = t.closest('[data-hplay]');
+  if (hp) { const k = hp.dataset.hplay; openSheet(k).then(() => { if (sheetOpen && !ip) openIptv(k, {}); }); return; }
+  const hc = t.closest('[data-hplay-cat]');
+  if (hc) { const [k, n] = hc.dataset.hplayCat.split(':'); openCatalogItem(k, Number(n), true); return; }
   const pl = t.closest('[data-play]');
   if (pl) { const k = pl.dataset.play; openSheet(k).then(() => { if (sheetOpen && !ip) openIptv(k); }); return; }
   const shw = t.closest('[data-show]');
@@ -3899,6 +3855,8 @@ $('#addSrcToggle').addEventListener('click', () => {
 });
 $$('#saverSeg [data-saver]').forEach(b => b.addEventListener('click', () => { state.settings.saver = Number(b.dataset.saver); persist(); renderSettings(); b.focus({ preventScroll: true }); }));
 $('#saverNow').addEventListener('click', () => openSaver());
+$('#heroSetOpen').addEventListener('click', () => openHeroCfg());
+$('#heroUnlock').addEventListener('click', () => { HB.unlock(); renderSettings(); setupHero(); toast('Startseiten-Leiste entsperrt'); const b = $('#heroSetOpen'); if (b) b.focus({ preventScroll: true }); });
 $$('#themeSeg [data-theme]').forEach(b => b.addEventListener('click', () => { state.settings.theme = b.dataset.theme; persist(); applyTheme(); b.focus({ preventScroll: true }); }));
 // Design wählen: setzt auch den passenden Hintergrund (danach frei änderbar)
 const SKIN_BG = { nebula: 'nebula', glass: 'wave-blue', cinema: 'black', minimal: 'wave-mono', neon: 'wave-neon' };

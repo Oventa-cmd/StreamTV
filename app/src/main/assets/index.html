@@ -44,12 +44,18 @@
 <main>
   <!-- ================= Start ================= -->
   <section class="view active" id="view-home">
-    <div class="hero" id="hero">
+    <div class="hero" id="hero" aria-roledescription="Karussell" aria-label="Empfehlungen">
       <div class="hero-bg" id="heroBg"></div>
       <div class="hero-bg" id="heroBg2"></div>
-      <div class="hero-content" id="heroContent"></div>
+      <div class="hero-vid" id="heroVid" aria-hidden="true"></div>
+      <div class="hero-poster" id="heroPoster" aria-hidden="true"></div>
+      <div class="hero-content" id="heroContent" aria-live="polite"></div>
+      <button class="hero-arrow prev" id="heroPrev" type="button" tabindex="-1" aria-label="Vorheriger Titel"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="hero-arrow next" id="heroNext" type="button" tabindex="-1" aria-label="Nächster Titel"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="hero-gear focusable" id="heroGear" type="button" aria-label="Startseiten-Leiste anpassen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
       <div class="hero-dots" id="heroDots"></div>
     </div>
+    <div class="hero-cfg pad hidden" id="heroCfg"></div>
     <div id="homeTop"></div>
     <div id="homeRecs"></div>
   </section>
@@ -254,6 +260,8 @@
             <button class="focusable" data-skin="minimal" type="button"><i style="background:linear-gradient(160deg,#f5f5f7,#3a3a40)"></i>Minimal</button>
             <button class="focusable" data-skin="neon" type="button"><i style="background:linear-gradient(160deg,#3df5ff,#ff2bd6)"></i>Neon</button>
           </div></div>
+        <div class="row-item"><div class="meta"><b>Startseiten-Leiste</b><small id="heroSetSub">Quelle, Anzahl, Wechsel, Höhe, sichtbare Elemente</small></div>
+          <div class="actions"><button class="mini focusable" id="heroSetOpen" type="button">Anpassen</button><button class="mini focusable hidden" id="heroUnlock" type="button">Entsperren</button></div></div>
         <div class="row-item" id="accentRow"><div class="meta"><b>Akzentfarbe</b><small>Farbverlauf für Buttons, Fokus und Fortschritt (Design „Nebula“)</small></div>
           <div class="theme-dots" id="accentSeg">
             <button class="focusable" data-accent="nebula" type="button"><i style="background:linear-gradient(120deg,#8b5cf6,#22d3ee)"></i>Nebula</button>
@@ -378,6 +386,7 @@
 <script src="skip.js"></script>
 <script src="stats.js"></script>
 <script src="sport.js"></script>
+<script src="hero.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
