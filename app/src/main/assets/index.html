@@ -14,16 +14,16 @@
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
 <meta name="referrer" content="no-referrer" />
 <link rel="stylesheet" href="style.css" />
-<link rel="stylesheet" href="nebula.css" />
 <script src="vault.js"></script>
 <script src="profile.js"></script>
+<script src="icons.js"></script>
 
 
 </head>
 <body>
 
 <header>
-  <div class="brand"><span class="brand-icon">▶</span>StreamTV</div>
+  <div class="brand"><span class="brand-icon" aria-hidden="true"></span>StreamTV</div>
   <nav class="tabbar">
     <span class="tab-ind" aria-hidden="true"></span>
     <button class="focusable" data-view="home">Start</button>
@@ -252,25 +252,15 @@
         <div class="row-item"><div class="meta"><b>Bildschirmschoner</b><small>Serien-Plakate nach einer Weile ohne Eingabe (nicht während der Wiedergabe)</small></div>
           <div class="seg" id="saverSeg"><button class="focusable" data-saver="0" type="button">Aus</button><button class="focusable" data-saver="2" type="button">2 Min.</button><button class="focusable" data-saver="5" type="button">5 Min.</button><button class="focusable" data-saver="10" type="button">10 Min.</button></div>
           <div class="actions"><button class="mini focusable" id="saverNow" type="button">Vorschau</button></div></div>
-        <div class="row-item"><div class="meta"><b>Design</b><small>Komplettes Erscheinungsbild – Farben, Ecken, Fokus und Schrift (wie im Launcher)</small></div>
-          <div class="theme-dots skin-dots" id="skinSeg">
-            <button class="focusable" data-skin="nebula" type="button"><i style="background:linear-gradient(160deg,#8b5cf6,#22d3ee)"></i>Nebula</button>
-            <button class="focusable" data-skin="glass" type="button"><i style="background:linear-gradient(160deg,#9cc8ff,#2f5cff)"></i>Glas</button>
-            <button class="focusable" data-skin="cinema" type="button"><i style="background:linear-gradient(160deg,#e50914,#141414)"></i>Kino</button>
-            <button class="focusable" data-skin="minimal" type="button"><i style="background:linear-gradient(160deg,#f5f5f7,#3a3a40)"></i>Minimal</button>
-            <button class="focusable" data-skin="neon" type="button"><i style="background:linear-gradient(160deg,#3df5ff,#ff2bd6)"></i>Neon</button>
-          </div></div>
         <div class="row-item"><div class="meta"><b>Startseiten-Leiste</b><small id="heroSetSub">Quelle, Anzahl, Wechsel, Höhe, sichtbare Elemente</small></div>
           <div class="actions"><button class="mini focusable" id="heroSetOpen" type="button">Anpassen</button><button class="mini focusable hidden" id="heroUnlock" type="button">Entsperren</button></div></div>
-        <div class="row-item" id="accentRow"><div class="meta"><b>Akzentfarbe</b><small>Farbverlauf für Buttons, Fokus und Fortschritt (Design „Nebula“)</small></div>
+        <div class="row-item" id="accentRow"><div class="meta"><b>Akzentfarbe</b><small>Farbe für Auswahl, Fokus und Fortschritt – Weiß ist der ruhige Standard</small></div>
           <div class="theme-dots" id="accentSeg">
-            <button class="focusable" data-accent="nebula" type="button"><i style="background:linear-gradient(120deg,#8b5cf6,#22d3ee)"></i>Nebula</button>
-            <button class="focusable" data-accent="coral" type="button"><i style="background:linear-gradient(120deg,#ff5f6d,#ffc371)"></i>Koralle</button>
-            <button class="focusable" data-accent="emerald" type="button"><i style="background:linear-gradient(120deg,#059669,#6ee7b7)"></i>Smaragd</button>
-            <button class="focusable" data-accent="ocean" type="button"><i style="background:linear-gradient(120deg,#2563eb,#38bdf8)"></i>Ozean</button>
-            <button class="focusable" data-accent="rose" type="button"><i style="background:linear-gradient(120deg,#db2777,#f9a8d4)"></i>Rosa</button>
-            <button class="focusable" data-accent="gold" type="button"><i style="background:linear-gradient(120deg,#d97706,#fde047)"></i>Gold</button>
-            <button class="focusable" data-accent="white" type="button"><i style="background:linear-gradient(120deg,#cbd5e1,#fff)"></i>Weiß</button>
+            <button class="focusable" data-accent="white" type="button"><i style="background:#f5f5f7"></i>Weiß</button>
+            <button class="focusable" data-accent="ice" type="button"><i style="background:#a8c7fa"></i>Eisblau</button>
+            <button class="focusable" data-accent="mint" type="button"><i style="background:#96e4c4"></i>Mint</button>
+            <button class="focusable" data-accent="rose" type="button"><i style="background:#f4aabe"></i>Rosé</button>
+            <button class="focusable" data-accent="gold" type="button"><i style="background:#f3d28b"></i>Gold</button>
           </div></div>
         <div class="row-item"><div class="meta"><b>Menüpunkte</b><small>Reiter in der oberen Leiste ein- oder ausblenden (Start, Suche und Einstellungen bleiben immer)</small></div>
           <div class="theme-dots" id="tabsSeg">
@@ -278,23 +268,6 @@
             <button class="focusable" data-tab="movies" type="button">Filme</button>
             <button class="focusable" data-tab="sport" type="button">Sport</button>
             <button class="focusable" data-tab="live" type="button">Live-TV</button>
-          </div></div>
-        <div class="row-item"><div class="meta"><b>Hintergrund</b><small>Farbe oder Welle hinter der ganzen App</small></div>
-          <div class="theme-dots" id="themeSeg">
-            <button class="focusable" data-theme="nebula" type="button"><i style="background:radial-gradient(circle at 30% 30%,#3b2a6b,#0b0a14 70%)"></i>Nebula</button>
-            <button class="focusable" data-theme="graphite" type="button"><i style="background:#1a1a1e"></i>Graphit</button>
-            <button class="focusable" data-theme="slate" type="button"><i style="background:#23262d"></i>Schiefer</button>
-            <button class="focusable" data-theme="navy" type="button"><i style="background:#0f1830"></i>Nachtblau</button>
-            <button class="focusable" data-theme="wine" type="button"><i style="background:#221216"></i>Bordeaux</button>
-            <button class="focusable" data-theme="forest" type="button"><i style="background:#111c18"></i>Wald</button>
-            <button class="focusable" data-theme="black" type="button"><i style="background:#000"></i>Schwarz</button>
-            <button class="focusable" data-theme="wave-blue" type="button"><i style="background:url(bg/wave_blue.jpg) 50% 80%/cover"></i>Welle Blau</button>
-            <button class="focusable" data-theme="wave-violet" type="button"><i style="background:url(bg/wave_violet.jpg) 50% 80%/cover"></i>Welle Violett</button>
-            <button class="focusable" data-theme="wave-red" type="button"><i style="background:url(bg/wave_red.jpg) 50% 80%/cover"></i>Welle Rot</button>
-            <button class="focusable" data-theme="wave-mono" type="button"><i style="background:url(bg/wave_mono.jpg) 50% 80%/cover"></i>Welle Grau</button>
-            <button class="focusable" data-theme="wave-neon" type="button"><i style="background:url(bg/wave_neon.jpg) 50% 80%/cover"></i>Welle Neon</button>
-            <button class="focusable" data-theme="wave-sunrise" type="button"><i style="background:url(bg/wave_sunrise.jpg) 50% 80%/cover"></i>Welle Gold</button>
-            <button class="focusable" data-theme="wave-teal" type="button"><i style="background:url(bg/wave_teal.jpg) 50% 80%/cover"></i>Welle Türkis</button>
           </div></div>
         <button class="switch focusable" id="swLite" type="button"><span class="lbl"><b>Effekte reduzieren</b><small>Weniger Unschärfe und Animationen – flüssiger auf älteren Fire-TV-Geräten</small></span><span class="knob"></span></button>
         <button class="switch focusable" id="swAuto" type="button"><span class="lbl"><b>Quellen beim Start aktualisieren</b><small>Wenn die letzte Aktualisierung über 6 Stunden her ist</small></span><span class="knob"></span></button>
@@ -345,32 +318,34 @@
       <div class="osd-sub" id="pSub">◀▶ Leiste · OK auswählen · ▲▼ Sender · Zurück</div>
     </div>
     <div class="osd-btns" id="osdBtns">
-      <button class="btn" data-osd="list" onclick="openClist()">☰ Sender</button>
-      <button class="btn" id="pFav" data-osd="fav" onclick="toggleFav(currentId)">☆</button>
-      <button class="btn" data-osd="menu" onclick="openMenu()">≡ Optionen</button>
-      <button class="btn primary" data-osd="close" onclick="closePlayer()">✕</button>
+      <button class="btn" data-osd="list" onclick="openClist()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/></g><g fill="currentColor"><circle cx="4.5" cy="6.5" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="17.5" r="1.3"/></g></svg>Sender</button>
+      <button class="btn" id="pFav" data-osd="fav" onclick="toggleFav(currentId)">Favorit</button>
+      <button class="btn" data-osd="menu" onclick="openMenu()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g></svg>Optionen</button>
+      <button class="btn round primary" data-osd="close" onclick="closePlayer()" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
   </div>
   <!-- Serien & Filme: Steuerung im Netflix-Aufbau -->
   <div id="vosd" class="vosd hide">
     <div class="v-center" id="vCenter"></div>
+    <div class="v-head" id="vHead"></div>
     <div class="v-top"><button class="vb" data-vb="set" type="button" tabindex="-1" id="vSet" aria-label="Wiedergabe-Einstellungen"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button></div>
     <div class="v-bottom">
       <div class="v-row">
-        <div class="v-bar" id="vBar"><i class="v-fill" id="vFill"></i><i class="v-ghost" id="vGhost"></i><span class="v-knob" id="vKnob"><span class="v-bubble" id="vBubble"></span></span></div>
+        <span class="v-cur" id="vCur"></span>
+        <div class="v-bar" id="vBar"><span class="v-marks" id="vMarks"></span><i class="v-fill" id="vFill"></i><i class="v-ghost" id="vGhost"></i><span class="v-knob" id="vKnob"><span class="v-bubble" id="vBubble"></span></span></div>
         <span class="v-rem" id="vRem"></span>
       </div>
       <div class="v-btns">
         <div class="v-grp">
-          <button class="vb" data-vb="play" type="button" tabindex="-1" id="vPlay"></button>
-          <button class="vb" data-vb="rew" type="button" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" fill="currentColor"/><text x="12" y="16.2" font-size="6.6" font-weight="800" text-anchor="middle" fill="currentColor">10</text></svg></button>
-          <button class="vb" data-vb="fwd" type="button" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z" fill="currentColor"/><text x="12" y="16.2" font-size="6.6" font-weight="800" text-anchor="middle" fill="currentColor">10</text></svg></button>
+          <button class="vb" data-vb="rew" type="button" tabindex="-1" aria-label="10 Sekunden zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5v4h4"/><text x="12.6" y="15.4" font-size="7.2" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
+          <button class="vb" data-vb="play" type="button" tabindex="-1" id="vPlay" aria-label="Abspielen/Pause"></button>
+          <button class="vb" data-vb="fwd" type="button" tabindex="-1" aria-label="10 Sekunden vor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M20 4.5v4h-4"/><text x="11.4" y="15.4" font-size="7.2" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
         </div>
         <div class="v-title" id="vTitle"></div>
         <div class="v-grp right">
-          <button class="vb txt hidden" data-vb="mark" type="button" tabindex="-1" id="vMark" title="Taste I"><svg viewBox="0 0 24 24"><path d="M5 3h2v18H5zM8 4h10l-2.5 4L18 12H8z" fill="currentColor"/></svg><span>Intro-Ende merken</span></button>
-          <button class="vb txt" data-vb="next" type="button" tabindex="-1" id="vNext"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM16 5h3v14h-3z" fill="currentColor"/></svg><span>Nächste Folge</span></button>
-          <button class="vb txt" data-vb="menu" type="button" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm2 5h5v2H6zm7 0h5v2h-5zm-7 3h9v2H6z" fill="currentColor"/></svg><span>Audio &amp; Untertitel</span></button>
+          <button class="vb txt hidden" data-vb="mark" type="button" tabindex="-1" id="vMark" title="Taste I"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/></svg><span>Intro-Ende merken</span></button>
+          <button class="vb txt" data-vb="next" type="button" tabindex="-1" id="vNext"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5.5 6.1v11.8a.9.9 0 0 0 1.4.75l8.3-5.9a.9.9 0 0 0 0-1.5L6.9 5.35a.9.9 0 0 0-1.4.75z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.1" fill="currentColor"/></svg><span>Nächste Folge</span></button>
+          <button class="vb txt" data-vb="menu" type="button" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 11h3M13 11h4M7 15h7"/></svg><span>Audio &amp; Untertitel</span></button>
         </div>
       </div>
     </div>

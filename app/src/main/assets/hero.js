@@ -240,9 +240,14 @@ function renderHero() {
     const logo = s.logoTm || (s.tm && TM.details_[s.tm] && TM.pickLogo(TM.details_[s.tm]) ? `${TM.IMG}w500${TM.pickLogo(TM.details_[s.tm])}` : '');
     const genres = s.genres.length ? s.genres : s.tm && TM.details_[s.tm] ? TM.genres(TM.details_[s.tm]) : [];
     const eyebrow = s.rank ? `<span class="t10">TOP<b>10</b></span>Platz ${s.rank} der ${s.type === 'movie' ? 'Filme' : 'Serien'} diese Woche`
-      : s.ch ? '<span class="hb-live">LIVE</span>Lieblingssender' : s.reason ? esc(s.reason) : s.cat ? `${s.type === 'movie' ? 'Film' : 'Serie'} bei deinem Anbieter` : '';
-    const meta = [s.type === 'tv' ? 'Serie' : s.type === 'movie' ? 'Film' : 'Live-TV', s.year || null, s.vote > 0 ? `<span class="hb-star">★</span> ${s.vote.toFixed(1).replace('.', ',')}` : null]
-      .filter(Boolean).map(x => `<span>${String(x).startsWith('<') ? x : esc(x)}</span>`).join('');
+      : s.ch ? 'Lieblingssender' : s.reason ? esc(s.reason) : s.cat ? `${s.type === 'movie' ? 'Film' : 'Serie'} bei deinem Anbieter` : '';
+    // Metadaten als kleine Glas-Pillen: Art · Jahr · Laufzeit/Staffeln · Bewertung
+    const dt = s.tm && TM.details_[s.tm], ico = n => typeof ICO !== 'undefined' ? ICO.x(n) : '';
+    const len = !dt ? null : dt.number_of_seasons ? `${dt.number_of_seasons} Staffel${dt.number_of_seasons > 1 ? 'n' : ''}`
+      : dt.runtime ? `${ico('clock')}${Math.floor(dt.runtime / 60) ? Math.floor(dt.runtime / 60) + ' Std. ' : ''}${dt.runtime % 60} Min.` : null;
+    const meta = [s.type === 'tv' ? 'Serie' : s.type === 'movie' ? 'Film' : '<b class="hb-live">LIVE</b>', s.year || null, len,
+      s.vote > 0 ? `<span class="hb-star">${ico('starOn')}</span>${s.vote.toFixed(1).replace('.', ',')}` : null]
+      .filter(Boolean).map(x => `<span>${/[<]/.test(String(x)) ? x : esc(x)}</span>`).join('');
     // Katalog-Titel immer über den Anbieter-Katalog öffnen (auch wenn TMDB-Infos nachgeladen wurden)
     const playAttr = s.cat ? `data-hplay-cat="${s.cat.kind}:${s.cat.i}"` : s.tm ? `data-hplay="${s.tm}"` : `data-card="${esc(s.ch)}"`;
     const moreAttr = s.cat ? `data-ser="${s.cat.kind}:${s.cat.i}"` : s.tm ? `data-show="${s.tm}"` : '';
@@ -251,8 +256,8 @@ function renderHero() {
       <div class="meta hb-meta">${meta}</div>
       ${genres.length ? `<div class="hb-genres">${genres.slice(0, 3).map(g => `<span>${esc(g)}</span>`).join('')}</div>` : ''}
       ${s.overview ? `<p class="ov">${esc(s.overview)}</p>` : ''}
-      <div class="btn-row hb-btns"><button class="btn primary focusable" ${playAttr} data-hplay-btn="1">▶ Jetzt ansehen</button>
-      ${moreAttr ? `<button class="btn focusable" ${moreAttr} data-hmore="1">ⓘ Mehr Infos</button>` : ''}</div>`;
+      <div class="btn-row hb-btns"><button class="btn primary focusable" ${playAttr} data-hplay-btn="1">${ico('play')}${s.ch ? 'Einschalten' : 'Jetzt ansehen'}</button>
+      ${moreAttr ? `<button class="btn round focusable" ${moreAttr} data-hmore="1" aria-label="Mehr Infos" title="Mehr Infos">${ico('info')}</button>` : ''}</div>`;
     $('#heroDots').innerHTML = heroItems.map((_, i) => `<button type="button" tabindex="-1" class="${i === heroIdx ? 'on' : ''}" data-hdot="${i}" aria-label="Titel ${i + 1} von ${heroItems.length}"></button>`).join('');
     heroEnter(s.key);
     // Fehlende Infos nachladen (aktueller und nächster Titel), dann still neu zeichnen
