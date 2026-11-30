@@ -17,7 +17,7 @@ IPTV-Player für Fire TV / Android TV im Apple-Stil (WebView-App, Oberfläche li
 - **Reiter „Serien“ / „Filme“:** oben TMDB-Empfehlungen (nur Titel, die dein Anbieter hat), darunter der komplette Xtream-Katalog (Serien bzw. VOD) mit Covern und Kategorie-Chips; auch große Kataloge (20.000+) laufen flüssig
 - **Suche:** eine Suche für Sender, Serien und Filme des Anbieters
 - **Weiterschauen:** angefangene Folgen und Filme ganz oben auf der Startseite, OK setzt direkt fort (≡ entfernt einen Eintrag)
-- **Intro, Rückblick, Abspann überspringen:** exakte Zeiten aus [TheIntroDB](https://theintrodb.org); fehlt ein Eintrag, lernt die App pro Serie aus dem eigenen Spulverhalten; sonst Faustregel. Im Abspann „Nächste Folge ▶“
+- **Intro, Rückblick, Abspann überspringen:** Reihenfolge: Kapitelmarken im Stream (Browser-Player) → exakte Zeiten aus [TheIntroDB](https://theintrodb.org) → selbst gemerktes Intro-Ende („Intro-Ende merken“ im Player oder Taste I, gilt für alle Folgen der Serie, wird mit dem Konto synchronisiert) → aus dem Spulverhalten gelernt → einstellbarer Sprung (Standard +85 s). Im Player-Zahnrad: Intro, Rückblick und Abspann/Nächste Folge je Aus/Anzeigen/Automatisch, Button-Timeout, Sprungweite. Bedienung: OK oder ▶ auf dem Button, Taste S. Im Abspann „Nächste Folge ▶“
 - **Tonspur & Untertitel:** ≡ im Player (HLS); für MKV/MP4 „In anderem Player öffnen“ (z. B. VLC) mit aktueller Position
 
 **Sport**

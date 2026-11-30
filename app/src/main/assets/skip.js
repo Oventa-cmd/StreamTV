@@ -82,6 +82,15 @@ const SK = {
     if (ks.length > 300) ks.sort((a, b) => (d.learn[a].at || 0) - (d.learn[b].at || 0)).slice(0, ks.length - 300).forEach(k => delete d.learn[k]);
     this.save();
   },
+  /** Vom Nutzer gemerktes Intro-Ende (Sekunden) – gilt für alle Folgen der Serie, Vorrang vor dem Gelernten. */
+  marked(key) { const L = key && this.all().learn[key]; return L && L.mark && L.mark.e > 0 ? L.mark.e : null; },
+  mark(key, e) {
+    if (!key) return;
+    const d = this.all(), L = d.learn[key] = d.learn[key] || {};
+    L.mark = { e: Math.round(e), at: Date.now() }; L.at = Date.now();
+    this.save();
+  },
+  unmark(key) { const L = key && this.all().learn[key]; if (L && L.mark) { delete L.mark; L.at = Date.now(); this.save(); } },
   learnIntro(key, s, e) { this.note(key, 'intro', { s: Math.round(s), e: Math.round(e) }); },
   learnOutro(key, offset) { this.note(key, 'outro', Math.round(offset)); }
 };
