@@ -32,8 +32,13 @@ IPTV-Player für Fire TV / Android TV im Apple-Stil (WebView-App, Oberfläche li
 - Serien- und Film-Empfehlungen (TMDB), persönlich mit dem Serien-Watchlist-Konto
 - **Watchlist-Sync:** ab 90 % gesehen wird die Folge im Watchlist-Konto eingetragen (Status „watching“, nach der letzten Folge „done“); offline wird nachgetragen
 
-**Design (V2)**
-- Standard-Design **„Nebula“**: dunkel, Akzentverlauf (Violett → Cyan), stark abgerundet, Glas bei Menüs/Dialogen/Player-Buttons, leuchtende Fortschrittsleiste; Akzentfarbe wählbar (Nebula, Koralle, Smaragd, Ozean, Rosa, Gold, Weiß). Alle Werte als CSS-Variablen in `nebula.css` (`--accent-1`, `--accent-2`, `--radius`, `--blur` …)
+**Design (V3 „Abyss“)**
+- Fast schwarz und monochrom, Frosted Glass auf Kopfleiste, Menüs, Dialogen und Player-Leiste, Schrift Inter, weiche Bewegungen; Fokus = helle Fläche (gut per Fernbedienung). Angelehnt an das MIT-Theme [Abyss](https://github.com/AumGupta/abyss-jellyfin), eigene Umsetzung (siehe `THIRD_PARTY_NOTICES.md`)
+- Akzentfarbe wählbar: Weiß (Standard), Eisblau, Mint, Rosé, Gold. Alle Werte als CSS-Variablen oben in `style.css` (`--accent`, `--radius`, `--glass-tint`, `--blur`, `--ease` …)
+- Detailseiten mit Plakat links, Logo, Besetzung als runde Porträts und Folgen als breite Zeilen mit „Gesehen“-Häkchen
+- Player (Serien & Filme): schwebende Glas-Leiste mit Zeit, Restzeit, „Endet um …“ und Strichen für Intro/Rückblick/Abspann auf der Zeitleiste
+- Auf dem Fernseher (App) ohne Unschärfe-Effekt (feste Grauflächen) – flüssig auch auf älteren Fire-TV-Sticks
+- Ältere Versionen: jede Version liegt als Release mit APK auf GitHub (z. B. `v1.0.79` = Design „Nebula“)
 - **Startseiten-Leiste (Karussell):** große Titel-Leiste mit Hintergrundbild, Logo/Titel, Jahr, Bewertung, Genres, Beschreibung, „Jetzt ansehen“ / „Mehr Infos“; wechselt alle 8 s (pausiert bei Maus/Fokus), Wischen, Pfeile, Punkte. Quelle: Mischung (Top-Titel + zufällig aus dem eigenen Katalog), Top-Titel, Zufällig oder Favoriten; Filter nach Kategorie, Genre, Jahr. Zahnrad: Einstellungen pro Gerät, „Für alle Geräte übernehmen“ (Konto) und Sperre (freigeben unter Einstellungen → Allgemein). Trailer optional, nur im Browser
 - Menüpunkte (Serien, Filme, Sport, Live-TV) unter Einstellungen → Allgemein ausblendbar; Detailseiten zeigen die Besetzung als runde Porträts
 

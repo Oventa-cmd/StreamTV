@@ -16,7 +16,7 @@ const DEMO_URL = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
 const DEMO = ['Nachrichten', 'Nachrichten', 'Sport', 'Sport', 'Filme', 'Filme']
   .map((g, i) => ({ id: 'demo_' + i, src: 'demo', name: `Demo ${g} ${i % 2 + 1}`, group: g, logo: '', url: DEMO_URL }));
 let navY = 0, navYAt = 0;   // Ziel des laufenden Seiten-Scrollens (siehe pageScrollTo)
-const DEFAULT_SETTINGS = { autoRefresh: true, vpnAuto: true, vpnReq: false, tmdbKey: '', hideLive: [], hideSeries: [], hideVod: [], lite: false, theme: 'nebula', skin: 'nebula', accent: 'nebula', hideTabs: [], saver: 5, nativeVod: true };
+const DEFAULT_SETTINGS = { autoRefresh: true, vpnAuto: true, vpnReq: false, tmdbKey: '', hideLive: [], hideSeries: [], hideVod: [], lite: false, theme: 'abyss', skin: 'abyss', accent: 'white', hideTabs: [], saver: 5, nativeVod: true };
 
 let state = { channels: [], favs: [], recent: [], sources: [], settings: { ...DEFAULT_SETTINGS }, cat: 'Alle', view: 'home' };
 let playerOpen = false, sheetOpen = false, currentId = null, osdTimer = null, lastFocus = null, playerFocus = null, vod = null, editId = null, xtFmt = 'm3u8';
@@ -39,18 +39,20 @@ function load() {
 /* Die Senderliste ist oft mehrere MB groß – nur schreiben, wenn sie sich geändert hat (neue Liste oder andere Länge;
    Änderungen an einzelnen Sendern setzen chSaved.ref = null). */
 const chSaved = { ref: null, len: -1 };
-/** V2: einmalig auf das neue Design „Nebula“ umstellen – nur wer bisher das alte Standard-Design „Glas“ hatte.
- *  Bewusst gewählte Designs (Kino, Minimal, Neon) und alle übrigen Einstellungen bleiben unverändert. */
+/** Design-Umstellungen beim Update – alle übrigen Einstellungen (Quellen, Favoriten, Startseiten-Leiste …) bleiben unverändert.
+ *  V3: es gibt nur noch das Design „Abyss“; frühere Designs/Hintergründe entfallen, die Akzentfarbe wird sinngemäß übernommen. */
+const ACCENTS = ['white', 'ice', 'mint', 'rose', 'gold'];
 function migrateSettings(s) {
-  if (s.v2) return;
-  const raw = (() => { try { return JSON.parse(localStorage.getItem(KEY.set) || 'null'); } catch (e) { return null; } })();
-  if (raw) {   // bestehende Installation (Neuinstallationen bekommen ohnehin die Standardwerte)
-    if (!raw.skin || raw.skin === 'glass') { s.skin = 'nebula'; s.theme = !raw.theme || raw.theme === 'graphite' || raw.theme === 'wave-blue' ? 'nebula' : raw.theme; }
-    else if (!raw.theme) s.theme = 'graphite';   // alter Standard-Hintergrund bleibt bei Kino/Minimal/Neon erhalten
+  if (!s.v2) {
+    if (!s.accent) s.accent = 'white';
+    if (!Array.isArray(s.hideTabs)) s.hideTabs = [];
+    s.v2 = 1;
   }
-  if (!s.accent) s.accent = 'nebula';
-  if (!Array.isArray(s.hideTabs)) s.hideTabs = [];
-  s.v2 = 1;
+  if (s.v3) return;
+  const map = { ocean: 'ice', emerald: 'mint', rose: 'rose', gold: 'gold' };
+  s.accent = map[s.accent] || 'white';
+  s.skin = 'abyss'; s.theme = 'abyss';
+  s.v3 = 1;
   try { localStorage.setItem(KEY.set, JSON.stringify(s)); } catch (e) {}
 }
 function persist() {
@@ -112,7 +114,7 @@ function toggleFav(id) {
   if (!id) return;
   state.favs = isFav(id) ? state.favs.filter(x => x !== id) : [...state.favs, id];
   refresh();
-  if (playerOpen) $('#pFav').textContent = isFav(currentId) ? '★ Favorit' : '☆ Favorit';
+  if (playerOpen) $('#pFav').innerHTML = ICO.x(isFav(currentId) ? 'starOn' : 'star') + 'Favorit';
   toast(isFav(id) ? '★ Zu Favoriten hinzugefügt' : 'Aus Favoriten entfernt');
 }
 
@@ -867,7 +869,9 @@ function renderSheet(p, d) {
   const wlo = onList ? WL.item(p.type, p.id) : null;
   const wlLbl = !wlo ? '' : wlo.status === 'watching' ? '✓ Am Schauen' : wlo.status === 'done' ? '✓ Gesehen' : wlo.status === 'dropped' ? '✓ Abgebrochen' : '✓ Auf deiner Watchlist';
   const focusedId = document.activeElement && document.activeElement.id;
-  $('#sheetInner').innerHTML = `
+  const poster = (d && d.poster_path) || p.poster;
+  $('#sheet').classList.add('detail');
+  $('#sheetInner').innerHTML = `<div class="dt"><div class="dt-poster"><span class="ini">${esc(initials(p.title))}</span>${poster ? `<img src="${TM.IMG}w500${esc(poster)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div><div class="dt-main">
     ${logo ? `<img class="logo-img" src="${TM.IMG}w500${logo}" alt="">` : `<h1>${esc(p.title)}</h1>`}
     ${p.reason || wlLbl ? `<div class="reason">${esc(p.reason || '')}${wlLbl ? `<span class="wl-tag">${wlLbl}</span>` : ''}</div>` : ''}
     <div class="meta">${esc(meta)}</div>
@@ -875,17 +879,17 @@ function renderSheet(p, d) {
     ${prov.length ? `<div class="prov">${prov.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}
     ${castHTML(d)}
     <div class="btn-row">
-      <button class="btn primary focusable" id="shIptv" data-iptv="${key}">▶ Beim Anbieter suchen</button>
-      ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? '✓ Watchlist' : '+ Auf die Watchlist'}</button>` : ''}
-      <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">Suchen</button>
-      <button class="btn focusable" id="shClose">Schließen</button>
-    </div>`;
+      <button class="btn primary focusable" id="shIptv" data-iptv="${key}">${ICO.x('play')}Beim Anbieter ansehen</button>
+      ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? ICO.x('check') + 'Watchlist' : ICO.x('plus') + 'Watchlist'}</button>` : ''}
+      <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>
+      <button class="btn round focusable" id="shClose" aria-label="Schließen" title="Schließen">${ICO.x('close')}</button>
+    </div></div></div>`;
   const add = $('#shAdd');
   if (add) add.onclick = async () => {
     if (add.dataset.busy) return;
     if (onList && !add.dataset.ask) {   // erst nachfragen, dann entfernen
       add.dataset.ask = '1'; add.textContent = 'Wirklich entfernen? OK';
-      setTimeout(() => { if (add.isConnected && add.dataset.ask && !add.dataset.busy) { delete add.dataset.ask; add.textContent = '✓ Watchlist'; } }, 4000);
+      setTimeout(() => { if (add.isConnected && add.dataset.ask && !add.dataset.busy) { delete add.dataset.ask; add.innerHTML = ICO.x('check') + 'Watchlist'; } }, 4000);
       return;
     }
     add.dataset.busy = '1'; add.textContent = onList ? 'Entferne …' : 'Speichere …';
@@ -895,7 +899,7 @@ function renderSheet(p, d) {
       else { await WL.addPlanned(p.type, det); toast(`„${p.title}“ steht jetzt auf deiner Watchlist`); }
       if (sheetOpen && !ip) { renderSheet(p, det); const b = $('#shAdd'); if (b) b.focus({ preventScroll: true }); }
       renderRecs();
-    } catch (e) { toast(e.message); delete add.dataset.busy; delete add.dataset.ask; add.textContent = onList ? '✓ Watchlist' : '+ Auf die Watchlist'; }
+    } catch (e) { toast(e.message); delete add.dataset.busy; delete add.dataset.ask; add.innerHTML = ICO.x(onList ? 'check' : 'plus') + 'Watchlist'; }
   };
   $('#shClose').onclick = () => closeSheet();
   const target = (focusedId && $('#' + focusedId)) || $('#sheet .btn:not(:disabled)');
@@ -910,6 +914,7 @@ function closeSheet(fromPop) {
     if (!fromPop) { const j = overlays.lastIndexOf('sheet'); if (j >= 0) overlays.splice(j, 1); skipPops++; history.go(-2); fromPop = true; }
   }
   sheetOpen = false;
+  $('#sheet').classList.remove('detail');
   if (spSheet) { spSheet = null; $('#sheet').classList.remove('sport'); }
   $('#sheet').classList.remove('open');
   if (!fromPop) popOverlay('sheet');
@@ -1026,8 +1031,8 @@ function renderIptv(focusResume) {
       sub = [year, dur ? (Math.floor(dur / 3600) ? Math.floor(dur / 3600) + ' Std. ' : '') + Math.round(dur % 3600 / 60) + ' Min.' : '', ip.sel.acc.name].filter(Boolean).join(' · ');
       ov = ov || e.plot;
       const resume = v && v.pos > 30 && !VP.done(e.id);
-      btns.push(`<button class="btn primary focusable" data-ipk="play" data-ip="ep" data-s="0" data-i="0">▶ ${resume ? 'Weiterschauen ab ' + fmtTime(v.pos) : 'Abspielen'}</button>`);
-      if (resume) btns.push(`<button class="btn focusable" data-ipk="restart" data-ip="restart" data-s="0" data-i="0">↺ Von vorne</button>`);
+      btns.push(`<button class="btn primary focusable" data-ipk="play" data-ip="ep" data-s="0" data-i="0">${ICO.x('play')}${resume ? 'Weiterschauen ab ' + fmtTime(v.pos) : 'Abspielen'}</button>`);
+      if (resume) btns.push(`<button class="btn focusable" data-ipk="restart" data-ip="restart" data-s="0" data-i="0">${ICO.x('replay')}Von vorne</button>`);
       if (resume) body = `<div class="ep-moviebar"><span class="ip-pbar"><i style="width:${Math.min(100, v.pos / v.dur * 100).toFixed(1)}%"></i></span><small>noch ${Math.max(1, Math.round((v.dur - v.pos) / 60))} Min.</small></div>`;
     } else {
       const n = ip.info.seasons.reduce((a, s) => a + s.eps.length, 0), ns = ip.info.seasons.filter(s => s.num).length;
@@ -1035,8 +1040,8 @@ function renderIptv(focusResume) {
       const all = ip.info.seasons.flatMap(s => s.eps), r = resumeEp(ip.info) || all[0];
       const rv = VP.get(r.id), cont = rv && rv.pos > 30 && !epDone(r);
       const si = ip.info.seasons.find(s => s.num === r.season).eps.indexOf(r);
-      btns.push(`<button class="btn primary focusable" data-ipk="play" data-ip="ep" data-s="${r.season}" data-i="${si}">▶ ${cont ? 'Weiterschauen' : 'Abspielen'} · ${r.season ? 'S' + r.season + ':' : ''}F${r.num}</button>`);
-      if (cont) btns.push(`<button class="btn focusable" data-ipk="restart" data-ip="restart" data-s="${r.season}" data-i="${si}">↺ Folge von vorne</button>`);
+      btns.push(`<button class="btn primary focusable" data-ipk="play" data-ip="ep" data-s="${r.season}" data-i="${si}">${ICO.x('play')}${cont ? 'Weiterschauen' : 'Abspielen'} · ${r.season ? 'S' + r.season + ':' : ''}F${r.num}</button>`);
+      if (cont) btns.push(`<button class="btn focusable" data-ipk="restart" data-ip="restart" data-s="${r.season}" data-i="${si}">${ICO.x('replay')}Folge von vorne</button>`);
       // Staffeln links, Folgen rechts
       const season = ip.info.seasons.find(s => s.num === ip.season) || ip.info.seasons[0];
       loadSeasonTm(season.num);
@@ -1048,7 +1053,7 @@ function renderIptv(focusResume) {
       const rows = season.eps.map((e, i) => {
         const v = VP.get(e.id), done = epDone(e), x = epView(e);
         const dur = e.dur || (v && v.dur) || 0, pct = v && v.dur ? Math.min(100, v.pos / v.dur * 100) : 0;
-        const state = done ? '<span class="ep-st ok">✓ Gesehen</span>' : v && v.pos > 30 ? `<span class="ep-st go">Weiter bei ${fmtTime(v.pos)}</span>` : '';
+        const state = done ? `<span class="ep-st ok">${ICO.x('check')}Gesehen</span>` : v && v.pos > 30 ? `<span class="ep-st go">Weiter bei ${fmtTime(v.pos)}</span>` : '';
         return `<button class="ep focusable ${done ? 'seen' : ''}" data-ipk="e${e.id}" data-ip="ep" data-s="${season.num}" data-i="${i}">
           <span class="ep-thumb">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="ep-n">${e.num}</span><span class="ep-play">▶</span>
             ${pct > 0 && !done ? `<span class="ep-bar"><i style="width:${pct.toFixed(1)}%"></i></span>` : ''}</span>
@@ -1063,7 +1068,7 @@ function renderIptv(focusResume) {
   if (ip.status === 'show' && WL.connected) {
     const o = p.id > 0 ? WL.item(p.type, p.id) : null;
     if (o) wlTag = `<span class="wl-tag">✓ ${o.status === 'watching' ? 'Am Schauen' : o.status === 'done' ? 'Gesehen' : o.status === 'dropped' ? 'Abgebrochen' : 'Auf deiner Watchlist'}</span>`;
-    const lbl = ip.wlBusy ? (o ? 'Entferne …' : 'Speichere …') : o ? (ip.wlAsk ? 'Wirklich entfernen? OK' : '✓ Watchlist') : '+ Watchlist';
+    const lbl = ip.wlBusy ? (o ? 'Entferne …' : 'Speichere …') : o ? (ip.wlAsk ? 'Wirklich entfernen? OK' : ICO.x('check') + 'Watchlist') : ICO.x('plus') + 'Watchlist';
     btns.push(`<button class="btn focusable ${o ? 'on' : ''}" data-ipk="wl" data-ip="wl">${lbl}</button>`);
   }
   if (ip.sel && ip.hits.length > 1) btns.push(`<button class="btn focusable" data-ipk="hits" data-ip="hits">Andere Treffer (${ip.hits.length})</button>`);
@@ -1081,7 +1086,10 @@ function renderIptv(focusResume) {
   }
   const logo = d && TM.pickLogo(d);
   const box = $('#sheetInner'), keepTop = box.scrollTop;
-  box.innerHTML = `
+  // Plakat: TMDB, sonst das Cover vom Anbieter
+  const hit = ip.sel || ip.hits[0];
+  const poster = (d && d.poster_path ? `${TM.IMG}w500${d.poster_path}` : p.poster ? `${TM.IMG}w500${p.poster}` : '') || (hit && hit.it.cover) || '';
+  box.innerHTML = `<div class="dt"><div class="dt-poster"><span class="ini">${esc(initials(p.title))}</span>${poster ? `<img src="${esc(poster)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div><div class="dt-main">
     <div class="ip-head">
       <div class="eyebrow">${film ? 'Film' : 'Serie'} · bei deinem Anbieter${wlTag}</div>
       ${logo ? `<img class="ep-logo" src="${TM.IMG}w500${logo}" alt="">` : `<h1>${esc(p.title)}</h1>`}
@@ -1090,7 +1098,7 @@ function renderIptv(focusResume) {
       <div class="btn-row">${btns.join('')}</div>
       ${ip.status === 'show' ? castHTML(d) : ''}
     </div>
-    <div class="ip-body">${body}</div>`;
+    <div class="ip-body">${body}</div></div></div>`;
   if (ip.status === 'show' && !ip.d && p.id > 0 && !ip.dBusy && TM.key()) {   // Beschreibung & Logo nachladen
     ip.dBusy = true; const tok = ip.token;
     TM.details(p.type, p.id).then(det => { if (ip && ip.token === tok) { ip.d = det; renderIptv(); } }).catch(() => {});
@@ -2162,7 +2170,7 @@ function openPlayer(id) {
   persist();
   $('#pTitle').textContent = ch.name;
   $('#pGroup').textContent = ch.group;
-  $('#pFav').textContent = isFav(id) ? '★ Favorit' : '☆ Favorit';
+  $('#pFav').innerHTML = ICO.x(isFav(id) ? 'starOn' : 'star') + 'Favorit';
   $('#pLogo').innerHTML = ch.logo ? `<img src="${esc(ch.logo)}" alt="" onerror="this.remove()">` : esc(initials(ch.name));
   EPG.want(ch, true);
   renderOsdEpg();
@@ -2206,8 +2214,9 @@ function openVod(list, idx, show, ctx) {
   $('#pTitle').textContent = ep.movie ? (ctx && ctx.name) || show : `${ep.num}. ${ep.title}`;
   $('#pGroup').textContent = ep.movie ? 'Film' + (ctx && ctx.src ? ' · ' + ctx.src : '') : `${(ctx && ctx.name) || show} · Staffel ${ep.season}`;
   $('#pLogo').textContent = ep.movie ? 'FILM' : `S${ep.season}`;
-  $('#vTitle').innerHTML = ep.movie ? `<b>${esc((ctx && ctx.name) || show)}</b>`
-    : `<b>${esc((ctx && ctx.name) || show)}</b>S${esc(ep.season)}:F${esc(ep.num)} „${esc(ep.title)}“`;
+  $('#vHead').innerHTML = ep.movie ? `<b>${esc((ctx && ctx.name) || show)}</b>`
+    : `<b>${esc((ctx && ctx.name) || show)}</b><small>Staffel ${esc(ep.season)} · Folge ${esc(ep.num)} · ${esc(ep.title)}</small>`;
+  $('#vTitle').innerHTML = ''; $('#vMarks').innerHTML = ''; vMarkSig = '';
   updateProg();
   loadStream(ep.url);
   showOsd();
@@ -2675,6 +2684,23 @@ function updateProg() {
 /* ---------- Netflix-Bedienung: Leiste, Vorschau-Spulen, Tastenreihe ---------- */
 const VC = { zone: 'bar', sel: 0 };
 const SC = { on: false, pos: 0, from: 0, holdStart: 0, last: 0, t: null };
+/** Intro/Rückblick/Abspann als Striche + helle Bereiche auf der Zeitleiste (nur mit bekannten Zeiten, nicht bei der Faustregel). */
+let vMarkSig = '';
+function renderMarks(d) {
+  const box = $('#vMarks');
+  if (!box || !vod) return;
+  const segs = d && vod.segReady ? vod.segs.filter(x => x.src !== 'auto') : [];
+  const sig = d ? segs.map(x => [x.kind, x.start != null ? x.start : x.from, x.target != null ? x.target : x.to].map(v => typeof v === 'number' ? Math.round(v) : v).join(':')).join('|') + '@' + Math.round(d) : '';
+  if (sig === vMarkSig) return;
+  vMarkSig = sig;
+  const pct = x => Math.max(0, Math.min(100, x / d * 100)).toFixed(2) + '%';
+  box.innerHTML = segs.map(x => {
+    const a = x.start != null ? x.start : x.from, b = x.target != null ? x.target : x.to;
+    if (!(b > a) || !isFinite(b)) return '';
+    if (x.src === 'mark') return `<i style="left:${pct(b)}" title="Gemerktes Intro-Ende"></i>`;   // nur das Ende ist bekannt
+    return `<u style="left:${pct(a)};width:calc(${pct(b)} - ${pct(a)})" title="${x.kind === 'intro' ? 'Intro' : x.kind === 'recap' ? 'Rückblick' : 'Abspann'}"></u><i style="left:${pct(a)}"></i><i style="left:${pct(b)}"></i>`;
+  }).join('');
+}
 function vButtons() {
   const next = vod && !vod.ep.movie && (hasNext(vod) || (vod.ctx && vod.ctx.sid && vod.list.length === 1));
   $('#vNext').classList.toggle('hidden', !next);
@@ -2693,14 +2719,20 @@ function renderVosd() {
   $('#vFill').style.width = pct(SC.on ? Math.min(t, cur) : t);
   $('#vGhost').style.width = SC.on ? pct(Math.max(t, cur)) : '0';
   $('#vKnob').style.left = pct(t);
-  $('#vRem').textContent = d ? fmtTime(Math.max(0, d - t)) : '';
+  $('#vRem').textContent = d ? '−' + fmtTime(Math.max(0, d - t)) : '';
+  $('#vCur').textContent = d ? fmtTime(t) : '';
+  // „Endet um …“ (wie Abyss) – nur bei bekannter Länge
+  const endAt = d ? new Date(Date.now() + Math.max(0, d - cur) * 1000 / (video.playbackRate || 1)) : null;
+  const endTxt = endAt ? 'Endet um ' + endAt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+  if ($('#vTitle').textContent !== endTxt) $('#vTitle').textContent = endTxt;
+  renderMarks(d);
   if (SC.on) {
     const delta = Math.round(t - SC.from);
     $('#vBubble').innerHTML = `${fmtTime(t)}<small>${delta >= 0 ? '+' : '−'}${fmtTime(Math.abs(delta))}</small>`;
   }
   $('#vCenter').textContent = video.paused && !SC.on && d ? '❚❚' : '';
-  $('#vPlay').innerHTML = video.paused ? '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>'
-    : '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>';
+  const pi = video.paused ? 'play' : 'pause';
+  if ($('#vPlay').dataset.i !== pi) { $('#vPlay').dataset.i = pi; $('#vPlay').innerHTML = ICO.x(pi); }
   const btns = vButtons();
   if (VC.sel >= btns.length) VC.sel = btns.length - 1;
   btns.forEach((b, i) => b.classList.toggle('sel', VC.zone === 'btns' && i === VC.sel));
@@ -3928,19 +3960,11 @@ $$('#saverSeg [data-saver]').forEach(b => b.addEventListener('click', () => { st
 $('#saverNow').addEventListener('click', () => openSaver());
 $('#heroSetOpen').addEventListener('click', () => openHeroCfg());
 $('#heroUnlock').addEventListener('click', () => { HB.unlock(); renderSettings(); setupHero(); toast('Startseiten-Leiste entsperrt'); const b = $('#heroSetOpen'); if (b) b.focus({ preventScroll: true }); });
-$$('#themeSeg [data-theme]').forEach(b => b.addEventListener('click', () => { state.settings.theme = b.dataset.theme; persist(); applyTheme(); b.focus({ preventScroll: true }); }));
-// Design wählen: setzt auch den passenden Hintergrund (danach frei änderbar)
-const SKIN_BG = { nebula: 'nebula', glass: 'wave-blue', cinema: 'black', minimal: 'wave-mono', neon: 'wave-neon' };
 $$('#accentSeg [data-accent]').forEach(b => b.addEventListener('click', () => { state.settings.accent = b.dataset.accent; persist(); applyTheme(); b.focus({ preventScroll: true }); }));
 $$('#tabsSeg [data-tab]').forEach(b => b.addEventListener('click', () => {
   const t = b.dataset.tab, h = new Set(state.settings.hideTabs || []);
   h.has(t) ? h.delete(t) : h.add(t);
   state.settings.hideTabs = [...h]; persist(); applyTabs(); b.focus({ preventScroll: true });
-}));
-$$('#skinSeg [data-skin]').forEach(b => b.addEventListener('click', () => {
-  state.settings.skin = b.dataset.skin;
-  if (SKIN_BG[b.dataset.skin]) state.settings.theme = SKIN_BG[b.dataset.skin];
-  persist(); applyTheme(); b.focus({ preventScroll: true });
 }));
 $('#swVpnAuto').addEventListener('click', () => toggleSetting('vpnAuto'));
 $('#swVpnReq').addEventListener('click', () => toggleSetting('vpnReq'));
@@ -4208,18 +4232,13 @@ function sheetAnim() {
 }
 function applyLite() { document.body.classList.toggle('lite', !!state.settings.lite); }
 function applyTheme() {
-  const t = state.settings.theme || 'graphite';
-  document.documentElement.dataset.theme = t;
-  $$('#themeSeg [data-theme]').forEach(b => b.classList.toggle('sel', b.dataset.theme === t));
-  const k = state.settings.skin || 'glass';
-  document.documentElement.dataset.skin = k;
-  $$('#skinSeg [data-skin]').forEach(b => b.classList.toggle('sel', b.dataset.skin === k));
-  const ac = state.settings.accent || 'nebula';
-  document.documentElement.dataset.accent = ac;
+  const de = document.documentElement;
+  de.removeAttribute('data-theme'); de.removeAttribute('data-skin');   // frühere Designs (V1/V2) gibt es nicht mehr
+  const ac = ACCENTS.includes(state.settings.accent) ? state.settings.accent : 'white';
+  de.dataset.accent = ac;
   $$('#accentSeg [data-accent]').forEach(b => b.classList.toggle('sel', b.dataset.accent === ac));
-  const ar = $('#accentRow'); if (ar) ar.classList.toggle('hidden', k !== 'nebula');
   applyTabs();
-  const tc = $('meta[name=theme-color]'); if (tc) tc.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#000';
+  const tc = $('meta[name=theme-color]'); if (tc) tc.content = '#050506';
 }
 window.addEventListener('scroll', updateHeader, { passive: true });
 window.addEventListener('resize', moveTabInd);
