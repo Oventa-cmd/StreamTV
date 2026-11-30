@@ -1,0 +1,278 @@
+/* =====================================================================
+   StreamTV V2 – Design „Nebula“
+   Dunkel, Akzentverlauf (Standard Violett → Cyan), stark abgerundet,
+   Glas auf Menüs, Dialogen und Player-Buttons.
+   Alles Wesentliche hängt an den Variablen unten – Akzent über
+   html[data-accent=…] austauschbar (Einstellungen → Allgemein → Akzentfarbe).
+   ===================================================================== */
+:root{
+  /* Akzent (Standard: Violett → Cyan); *-rgb für Leuchten/Transparenz */
+  --accent-1:#8b5cf6;--accent-2:#22d3ee;
+  --accent-1-rgb:139,92,246;--accent-2-rgb:34,211,238;
+  --accent-ink:#fff;                                   /* Schrift auf dem Verlauf */
+  --accent-grad:linear-gradient(120deg,var(--accent-1),var(--accent-2));
+  /* Form */
+  --radius-sm:12px;--radius:18px;--radius-lg:26px;--radius-pill:999px;
+  /* Glas */
+  --blur:24px;
+  --glass-bg:rgba(22,20,38,.58);--glass-bg-strong:rgba(18,16,32,.82);
+  --glass-border:rgba(255,255,255,.09);
+  --glass-shine:inset 0 1px 0 rgba(255,255,255,.12);
+  /* Fokus */
+  --focus-ring:0 0 0 3px var(--accent-2),0 0 26px rgba(var(--accent-1-rgb),.55);
+}
+html[data-accent=coral]  {--accent-1:#ff5f6d;--accent-2:#ffc371;--accent-1-rgb:255,95,109;--accent-2-rgb:255,195,113}
+html[data-accent=emerald]{--accent-1:#059669;--accent-2:#6ee7b7;--accent-1-rgb:5,150,105;--accent-2-rgb:110,231,183}
+html[data-accent=ocean]  {--accent-1:#2563eb;--accent-2:#38bdf8;--accent-1-rgb:37,99,235;--accent-2-rgb:56,189,248}
+html[data-accent=rose]   {--accent-1:#db2777;--accent-2:#f9a8d4;--accent-1-rgb:219,39,119;--accent-2-rgb:249,168,212}
+html[data-accent=gold]   {--accent-1:#d97706;--accent-2:#fde047;--accent-1-rgb:217,119,6;--accent-2-rgb:253,224,71;--accent-ink:#1a1206}
+html[data-accent=white]  {--accent-1:#cbd5e1;--accent-2:#ffffff;--accent-1-rgb:203,213,225;--accent-2-rgb:255,255,255;--accent-ink:#0b0b12}
+
+/* Hintergrund „Nebula“: tiefes Blauschwarz mit Akzent-Schimmer */
+html[data-theme=nebula]{--bg:#0b0a14;--bgr:11,10,20;--glow1:rgba(var(--accent-1-rgb),.22);--glow2:rgba(var(--accent-2-rgb),.12)}
+
+/* ---------- Dünner, dezenter Scrollbalken (überall) ---------- */
+html{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:rgba(var(--accent-2-rgb),.55)}
+
+/* =====================================================================
+   Skin „nebula“
+   ===================================================================== */
+html[data-skin=nebula]{--r-sm:var(--radius-sm);--r:var(--radius);--r-lg:var(--radius-lg);--accent:var(--accent-2);--red:var(--accent-1);--red-d:var(--accent-1)}
+
+/* Marke & Kopfzeile */
+html[data-skin=nebula] .brand-icon{background:var(--accent-grad);color:var(--accent-ink);border-radius:.7rem;box-shadow:0 4px 18px rgba(var(--accent-1-rgb),.45),inset 0 1px 0 rgba(255,255,255,.35)}
+html[data-skin=nebula] header.scrolled{background:rgba(var(--bgr),.6);-webkit-backdrop-filter:blur(var(--blur)) saturate(160%);backdrop-filter:blur(var(--blur)) saturate(160%)}
+
+/* Tableiste: Glas-Pille, aktive Auswahl mit Akzent-Schimmer, Fokus = Verlauf */
+html[data-skin=nebula] .tabbar{background:var(--glass-bg);border-color:var(--glass-border);box-shadow:var(--glass-shine);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(150%);backdrop-filter:blur(var(--blur)) saturate(150%)}
+html[data-skin=nebula] .tab-ind{background:linear-gradient(120deg,rgba(var(--accent-1-rgb),.32),rgba(var(--accent-2-rgb),.22));box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+html[data-skin=nebula] :is(.tabbar button,.btn,.chip,.mini,.seg button,.theme-dots button,.key,button.pill,.ep-season):focus{
+  background:var(--accent-grad);color:var(--accent-ink);box-shadow:0 0 0 2px rgba(255,255,255,.15),0 8px 28px rgba(var(--accent-1-rgb),.5)}
+html[data-skin=nebula] .tabbar button.badge::after{background:var(--accent-2);box-shadow:0 0 8px var(--accent-2)}
+
+/* Buttons als Pille, Primär = Verlauf */
+html[data-skin=nebula] .btn{border-radius:var(--radius-pill);background:rgba(255,255,255,.09);border-color:var(--glass-border);box-shadow:var(--glass-shine)}
+html[data-skin=nebula] .btn.primary{background:var(--accent-grad);color:var(--accent-ink);border-color:transparent;box-shadow:0 6px 22px rgba(var(--accent-1-rgb),.38)}
+html[data-skin=nebula] .btn.primary:focus{filter:brightness(1.12)}
+html[data-skin=nebula] .btn.on{box-shadow:inset 0 0 0 1.5px rgba(var(--accent-2-rgb),.7)}
+html[data-skin=nebula] .mini.primary{background:var(--accent-grad);color:var(--accent-ink)}
+html[data-skin=nebula] .chip.active{background:linear-gradient(120deg,rgba(var(--accent-1-rgb),.35),rgba(var(--accent-2-rgb),.25));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+
+/* Formulare */
+html[data-skin=nebula] :is(.search,.field){border-radius:var(--radius-pill)}
+html[data-skin=nebula] .field{border-radius:var(--radius-sm)}
+html[data-skin=nebula] :is(.search,.field):focus{box-shadow:var(--focus-ring)}
+html[data-skin=nebula] .seg{border-radius:var(--radius-pill)}
+html[data-skin=nebula] .seg button{border-radius:var(--radius-pill)}
+html[data-skin=nebula] .seg button.sel{background:linear-gradient(120deg,rgba(var(--accent-1-rgb),.55),rgba(var(--accent-2-rgb),.4))}
+html[data-skin=nebula] .switch.on .knob{background:var(--accent-grad)}
+html[data-skin=nebula] .group{border-radius:var(--radius-lg);background:rgba(24,22,40,.72);border-color:var(--glass-border)}
+html[data-skin=nebula] :is(.switch,.row-btn,.ps-row):focus{background:rgba(var(--accent-1-rgb),.16);box-shadow:inset 4px 0 0 var(--accent-2)}
+html[data-skin=nebula] .theme-dots button.sel{box-shadow:inset 0 0 0 1.5px rgba(var(--accent-2-rgb),.8)}
+
+/* ---------- Karten ---------- */
+html[data-skin=nebula] .tile .art{border-radius:var(--radius)}
+html[data-skin=nebula] .tile:focus .art,html[data-skin=nebula] .tile:hover .art{box-shadow:var(--focus-ring),0 24px 46px rgba(0,0,0,.7)}
+html[data-skin=nebula] .tile:focus .caption{color:#fff}
+/* Hover/Fokus → Play-Symbol (Glas-Kreis mit Dreieck) */
+html[data-skin=nebula] .tile:not(.more):not(.skeleton) .art::before{content:"";position:absolute;left:50%;top:50%;z-index:3;width:3.2rem;height:3.2rem;margin:-1.6rem 0 0 -1.6rem;border-radius:50%;
+  background:rgba(12,10,24,.45) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l10.5-6.5z' fill='white'/%3E%3C/svg%3E") 55% 50%/45% no-repeat;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 6px 20px rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transform:scale(.7);transition:opacity .25s,transform .35s var(--spring);pointer-events:none}
+html[data-skin=nebula] .tile:not(.more):not(.skeleton):is(:hover,:focus) .art::before{opacity:1;transform:none}
+/* Menüpunkte: ausgeblendete Reiter durchgestrichen */
+#tabsSeg button:not(.sel){opacity:.55;text-decoration:line-through}
+html[data-skin=nebula] .tile.show .rank{-webkit-text-stroke:1px rgba(var(--accent-1-rgb),.6)}
+html[data-skin=nebula] .t10{background:var(--accent-grad);color:var(--accent-ink);border-radius:.45rem;box-shadow:0 4px 14px rgba(var(--accent-1-rgb),.4)}
+html[data-skin=nebula] .tile .ep-badge{border-radius:.6rem}
+
+/* Fortschritt überall als leuchtender Verlauf */
+html[data-skin=nebula] :is(.tile .pbar i,.ip-pbar i,.ep-bar i,.osd-epg .osd-prog .bar i){background:var(--accent-grad);box-shadow:0 0 8px rgba(var(--accent-2-rgb),.6)}
+html[data-skin=nebula] .osd-prog .bar i{background:var(--accent-grad)}
+
+/* ---------- Detailseite ---------- */
+html[data-skin=nebula] .sheet.anim .bd{animation:nebBd 1s var(--ease-out) both}
+@keyframes nebBd{from{opacity:0;transform:scale(1.08);filter:blur(10px)}to{opacity:1;transform:scale(1);filter:none}}
+html[data-skin=nebula] .prov span,html[data-skin=nebula] .wl-tag{border-radius:var(--radius-pill)}
+html[data-skin=nebula] .ip-list{border-radius:var(--radius-lg);background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
+html[data-skin=nebula] .ip-list .row-btn:focus{background:var(--accent-grad);color:var(--accent-ink)}
+html[data-skin=nebula] .ep-season{border-radius:var(--radius)}
+html[data-skin=nebula] .ep-season.active{background:rgba(var(--accent-1-rgb),.16)}
+html[data-skin=nebula] .ep-season.active b::before{background:var(--accent-grad)}
+/* Episoden als Karten */
+html[data-skin=nebula] .ep{border-radius:var(--radius-lg);background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05);padding:.7rem}
+html[data-skin=nebula] .ep:focus,html[data-skin=nebula] .ep:hover{background:rgba(var(--accent-1-rgb),.14);box-shadow:var(--focus-ring)}
+html[data-skin=nebula] .ep-thumb{border-radius:var(--radius-sm)}
+html[data-skin=nebula] .ep-play{background:var(--accent-grad);border:0;box-shadow:0 4px 16px rgba(var(--accent-1-rgb),.5)}
+html[data-skin=nebula] .ep:hover .ep-play{opacity:1;transform:none}
+html[data-skin=nebula] .ep-st.go{color:var(--accent-2)}
+/* „Gesehen“-Markierung als Häkchen-Plakette auf dem Vorschaubild */
+html[data-skin=nebula] .ep.seen .ep-thumb::after{content:"✓";position:absolute;right:.4rem;top:.4rem;width:1.4rem;height:1.4rem;border-radius:50%;display:grid;place-items:center;
+  font-size:.75rem;font-weight:800;background:var(--accent-grad);color:var(--accent-ink);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+
+/* Besetzung: runde Porträts (alle Skins) */
+.cast{display:flex;gap:.9rem;overflow-x:auto;scrollbar-width:none;padding:.2rem 0 .9rem;margin:.1rem 0 .4rem}
+.cast::-webkit-scrollbar{display:none}
+.cast-p{flex:0 0 auto;width:4.6rem;text-align:center}
+.cast-p .ph{display:block;width:4.2rem;height:4.2rem;margin:0 auto .35rem;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.cast-p .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.cast-p b{display:block;font-size:.72rem;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cast-p small{display:block;font-size:.66rem;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-skin=nebula] .cast-p .ph{box-shadow:0 0 0 2px rgba(var(--accent-1-rgb),.55),0 4px 14px rgba(0,0,0,.45)}
+@media (max-width:600px){.cast-p{width:3.9rem}.cast-p .ph{width:3.5rem;height:3.5rem}}
+
+/* ---------- Glas: Menüs, Dialoge, Toast, OSD ---------- */
+html[data-skin=nebula] :is(.pmenu,.clist,#osd,#toast,#status,.remind){background:var(--glass-bg);border-color:var(--glass-border);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(170%);backdrop-filter:blur(var(--blur)) saturate(170%)}
+html[data-skin=nebula] :is(.pmenu,.clist,#osd){border-radius:var(--radius-lg)}
+/* Spuren (Audio/Untertitel) als eigene kleine Karten */
+html[data-skin=nebula] .pm-item{border-radius:var(--radius);background:rgba(255,255,255,.05);margin:.25rem 0;padding:.7rem .8rem}
+html[data-skin=nebula] .pm-item:focus,html[data-skin=nebula] .cl-row.on{background:var(--accent-grad);color:var(--accent-ink)}
+html[data-skin=nebula] .pm-item:focus .ck{color:var(--accent-ink)}
+html[data-skin=nebula] .cl-row{border-radius:var(--radius-sm)}
+html[data-skin=nebula] .cl-row.on .cl-txt small{color:rgba(255,255,255,.8)}
+html[data-skin=nebula] .ps-seg i{background:linear-gradient(120deg,rgba(var(--accent-1-rgb),.6),rgba(var(--accent-2-rgb),.45))}
+html[data-skin=nebula] .ps-row:focus .ps-seg i{background:var(--accent-grad)}
+
+/* ---------- Player ---------- */
+/* Leuchtende Fortschrittsleiste */
+html[data-skin=nebula] .v-bar{background:rgba(255,255,255,.2)}
+html[data-skin=nebula] .v-fill{background:var(--accent-grad);box-shadow:0 0 12px rgba(var(--accent-2-rgb),.75),0 0 3px rgba(var(--accent-1-rgb),.9)}
+html[data-skin=nebula] .v-knob{background:#fff;box-shadow:0 0 0 3px rgba(var(--accent-2-rgb),.55),0 0 14px rgba(var(--accent-2-rgb),.8)}
+html[data-skin=nebula] .vosd.zbar .v-knob{box-shadow:0 0 0 .2rem var(--accent-2),0 0 18px rgba(var(--accent-2-rgb),.9)}
+html[data-skin=nebula] .v-bubble{background:var(--glass-bg-strong);border-radius:var(--radius-sm);-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
+/* Player-Buttons als Glas-Kreise/Pillen */
+html[data-skin=nebula] .vb{border-radius:var(--radius-pill);background:rgba(255,255,255,.08);box-shadow:var(--glass-shine);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html[data-skin=nebula] .vb.sel{background:rgba(255,255,255,.95);color:#000}
+/* Play/Pause: runder Button mit Verlauf */
+html[data-skin=nebula] #vPlay{width:3.1rem;height:3.1rem;background:var(--accent-grad);color:var(--accent-ink);box-shadow:0 6px 22px rgba(var(--accent-1-rgb),.55)}
+html[data-skin=nebula] #vPlay.sel{box-shadow:0 0 0 3px #fff,0 0 26px rgba(var(--accent-2-rgb),.8)}
+html[data-skin=nebula] .osd-btns .btn.kf,html[data-skin=nebula] #osd .btn.kf{background:var(--accent-grad);color:var(--accent-ink)}
+/* „Intro überspringen“ als Glas-Button */
+html[data-skin=nebula] .skip,html[data-skin=nebula] #player.vod .skip{background:var(--glass-bg);color:#fff;border:1px solid rgba(255,255,255,.18);
+  box-shadow:var(--glass-shine),0 14px 40px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(var(--blur)) saturate(170%);backdrop-filter:blur(var(--blur)) saturate(170%)}
+html[data-skin=nebula] #player.vod .skip.sel,html[data-skin=nebula] .skip:focus{background:var(--accent-grad);color:var(--accent-ink);border-color:transparent;box-shadow:0 0 0 3px rgba(255,255,255,.3),0 0 30px rgba(var(--accent-1-rgb),.6)}
+
+/* Sanfte Einblendung von Menüs */
+html[data-skin=nebula] .pmenu{animation:nebPop .32s var(--ease-out)}
+@keyframes nebPop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+
+/* Reduzierte Effekte / Transparenz: kein Blur, deckende Flächen */
+body.lite :is(.vb,.skip,.ip-list,.tile .art::before){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (prefers-reduced-transparency:reduce){
+  html[data-skin=nebula] :is(.pmenu,.clist,#osd,#toast,.skip,.vb,.tabbar){background:var(--glass-bg-strong);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
+/* Barrierefreiheit: sichtbarer Fokus für Tastatur im Browser */
+html[data-skin=nebula] :focus-visible{outline:none}
+html[data-skin=nebula] a:focus-visible{box-shadow:var(--focus-ring);border-radius:.3rem}
+.ip-head .cast{margin:1.1rem 0 0}
+/* LIVE bleibt signalrot – auch mit Akzentfarben */
+html[data-skin=nebula] .cl-live{background:#ff453a}
+
+/* ---------- Anmeldung (bleibt neutral ohne Markenname, nur im Nebula-Look) ---------- */
+html #gate{background:radial-gradient(900px 520px at 80% -10%,rgba(var(--accent-1-rgb),.28),transparent 70%),radial-gradient(800px 480px at -10% 110%,rgba(var(--accent-2-rgb),.16),transparent 70%),#0b0a14;
+  font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif}
+html #gate form{width:min(22rem,90vw);padding:2rem 1.6rem 1.4rem;border-radius:var(--radius-lg);background:var(--glass-bg);border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shine),0 30px 80px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(var(--blur)) saturate(160%);backdrop-filter:blur(var(--blur)) saturate(160%);animation:nebPop .45s var(--ease-out)}
+html #gate h1{font-weight:800;letter-spacing:-.02em}
+html #gate input{border-radius:var(--radius-pill);padding:.8rem 1.1rem;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06)}
+html #gate input:focus{outline:none;box-shadow:var(--focus-ring)}
+html #gate button{border-radius:var(--radius-pill);background:var(--accent-grad);color:var(--accent-ink);font-weight:700}
+html #gate button:focus{outline:none;box-shadow:0 0 0 3px rgba(255,255,255,.35),0 0 26px rgba(var(--accent-1-rgb),.6)}
+html #gate button.l{background:none;color:rgba(235,235,245,.6)}
+html #gate button.l:focus{color:#fff;box-shadow:none;text-decoration:underline}
+.tabbar button{white-space:nowrap;flex:0 0 auto}
+
+/* =====================================================================
+   Startseiten-Leiste (Featured-Karussell) – gilt für alle Designs
+   ===================================================================== */
+.hero[data-h=s]{height:min(56vh,480px);padding-bottom:6.2rem}
+.hero[data-h=l]{height:min(92vh,860px)}
+.hero.off{height:calc(var(--hdr) + 1rem);padding:0}
+.hero.off>*{display:none!important}
+.hero.off+.hero-cfg+#homeTop,.hero.off~#homeTop{margin-top:0}
+/* Trailer liegt über dem Standbild, unter dem Verlauf */
+.hero-vid{position:absolute;inset:0;opacity:0;transition:opacity 1.2s var(--ease-out);pointer-events:none;overflow:hidden}
+.hero-vid.show{opacity:1}
+.hero-vid iframe{position:absolute;left:50%;top:50%;width:177.78vh;min-width:100%;height:56.25vw;min-height:100%;transform:translate(-50%,-50%);border:0}
+/* Katalog-Titel ohne Querformat-Bild: unscharfes Cover als Hintergrund + Plakat rechts */
+.hero.poster-mode .hero-bg{filter:blur(28px) saturate(140%) brightness(.55);transform:scale(1.15)}
+.hero-poster{position:absolute;right:calc(var(--pad) + 3.5rem);top:50%;z-index:1;transform:translateY(-46%);pointer-events:none}
+.hero-poster img{display:block;height:min(52vh,420px);aspect-ratio:2/3;object-fit:cover;border-radius:var(--radius,18px);box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.08);animation:rise .8s var(--ease-out) both}
+.hero-poster img.chlogo{object-fit:contain;aspect-ratio:16/9;height:auto;width:min(30vw,360px);padding:8%;background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.hero[data-h=s] .hero-poster img{height:min(36vh,300px)}
+/* Infos */
+.hb-meta{display:flex;flex-wrap:wrap;gap:.35rem .9rem;align-items:center}
+.hb-meta span{white-space:nowrap}
+.hb-star{color:var(--yellow)}
+.hb-genres{display:flex;flex-wrap:wrap;gap:.4rem;margin:-.1rem 0 .85rem}
+.hb-genres span{padding:.22rem .7rem;border-radius:999px;font-size:.76rem;font-weight:600;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.hb-live{display:inline-block;padding:.12rem .45rem;border-radius:.4rem;font-size:.66rem;font-weight:800;letter-spacing:.06em;background:#ff453a;color:#fff}
+.hero.no-logo .hero-logo{display:none}
+.hero.no-meta .hb-meta,.hero.no-genres .hb-genres,.hero.no-overview .ov,.hero.no-buttons .hb-btns,.hero.no-dots .hero-dots,.hero.no-arrows .hero-arrow{display:none}
+/* Punkte: klickbar */
+.hero-dots button{width:.5rem;height:.5rem;padding:0;border-radius:50%;background:rgba(255,255,255,.3);transition:all .45s var(--spring)}
+.hero-dots button.on{background:#fff;width:1.4rem;border-radius:1rem}
+html[data-skin=nebula] .hero-dots button.on{background:var(--accent-grad);box-shadow:0 0 10px rgba(var(--accent-2-rgb),.6)}
+.hero-dots button:hover{background:rgba(255,255,255,.7)}
+/* Pfeile: nur mit Maus/Trackpad sichtbar (TV: ◀▶ auf den Buttons, Handy: wischen) */
+.hero-arrow{position:absolute;top:50%;z-index:3;width:2.9rem;height:2.9rem;margin-top:-1.45rem;border-radius:50%;display:none;place-items:center;color:#fff;
+  background:rgba(20,18,36,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);opacity:0;transition:opacity .3s,transform .3s var(--spring),background .2s}
+.hero-arrow svg{width:1.3rem;height:1.3rem}
+.hero-arrow.prev{left:1rem}.hero-arrow.next{right:1rem}
+@media (hover:hover) and (pointer:fine){.hero-arrow{display:grid}.hero:hover .hero-arrow{opacity:1}}
+.hero-arrow:hover{transform:scale(1.1);background:rgba(255,255,255,.22)}
+/* Zahnrad */
+.hero-gear{position:absolute;top:calc(var(--hdr) + .6rem);right:var(--pad);z-index:3;width:2.5rem;height:2.5rem;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.8);
+  background:rgba(20,18,36,.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);opacity:.55;transition:opacity .25s,transform .35s var(--spring),background .2s}
+.hero-gear svg{width:1.2rem;height:1.2rem}
+.hero:hover .hero-gear{opacity:1}
+.hero-gear:focus{opacity:1;background:#fff;color:#000;transform:scale(1.1) rotate(45deg)}
+html[data-skin=nebula] .hero-gear:focus{background:var(--accent-grad);color:var(--accent-ink)}
+/* Einstellungs-Panel unter der Leiste */
+.hero-cfg{position:relative;z-index:3;max-width:900px;padding-top:1.2rem;animation:rise .45s var(--ease-out) both}
+.hb-cfg-head b{display:block;font-size:1.3rem;font-weight:800;letter-spacing:-.02em}
+.hb-cfg-head small{display:block;color:var(--mut);font-size:.82rem;margin:.15rem 0 .8rem}
+.hb-field{max-width:16rem}
+.hb-cfg-acts{margin-top:1rem}
+.hero-cfg .theme-dots button{padding:.4rem .8rem}
+#view-home .hero-cfg:not(.hidden)~#homeTop{margin-top:1rem}
+
+/* ---------- Handy: Bild oben, Text darunter, Buttons volle Breite ---------- */
+@media (max-width:700px){
+  .hero,.hero[data-h]{height:auto;min-height:0;padding:calc(var(--hdr) + 42vw) var(--pad) 3.2rem;display:block}
+  .hero[data-h=s]{padding-top:calc(var(--hdr) + 30vw)}
+  .hero[data-h=l]{padding-top:calc(var(--hdr) + 62vw)}
+  .hero::after{background:linear-gradient(to top,var(--bg) 0%,var(--bg) 38%,rgba(var(--bgr),.55) 62%,transparent 85%)!important}
+  .hero-content{max-width:100%}
+  .hero h1{font-size:2rem}
+  .hero-logo{max-width:70%;max-height:5rem}
+  .hero p.ov{-webkit-line-clamp:2;font-size:.92rem}
+  .hb-btns{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  .hb-btns .btn{width:100%;padding:.75rem .8rem}
+  .hb-btns .btn:only-child{grid-column:1/-1}
+  .hero-dots,.hero[data-h] .hero-dots{left:0;right:0;bottom:1.1rem;justify-content:center}
+  .hero-poster{display:none}
+  .hero.poster-mode .hero-bg{filter:none;transform:none;background-position:center 25%}
+  .hb-btns .btn{white-space:nowrap;font-size:.9rem}
+  #homeTop{margin-top:0}
+  .hero-gear{top:auto;bottom:.5rem;right:var(--pad);width:2.2rem;height:2.2rem}
+}
+
+/* ---------- Intro überspringen: weich aus- und einblenden ---------- */
+.skip{transition:bottom .45s var(--ease),transform .25s var(--spring),background .2s,color .2s,opacity .3s var(--ease-out)}
+.skip.out{opacity:0;transform:translateY(.6rem) scale(.97);pointer-events:none}
+.pm-sub{display:block;font-size:.72rem;font-weight:500;color:var(--mut2);margin-top:.15rem}
+.pm-item:focus .pm-sub{color:inherit;opacity:.75}
+.pm-item[data-psact]{flex-wrap:wrap}
+.pm-item[data-psact] .pm-sub{flex-basis:100%;padding-left:1.5rem}
+html[data-skin=nebula] .pm-item.ps-row:focus{background:rgba(var(--accent-1-rgb),.2);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(var(--accent-2-rgb),.75)}
+html[data-skin=nebula] .ps-row:focus .ps-seg span.on{color:var(--accent-ink)}
+html[data-skin=nebula] .ps-row:focus .ps-d{color:var(--mut)}

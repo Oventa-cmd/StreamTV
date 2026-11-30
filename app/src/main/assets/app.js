@@ -16,7 +16,7 @@ const DEMO_URL = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
 const DEMO = ['Nachrichten', 'Nachrichten', 'Sport', 'Sport', 'Filme', 'Filme']
   .map((g, i) => ({ id: 'demo_' + i, src: 'demo', name: `Demo ${g} ${i % 2 + 1}`, group: g, logo: '', url: DEMO_URL }));
 let navY = 0, navYAt = 0;   // Ziel des laufenden Seiten-Scrollens (siehe pageScrollTo)
-const DEFAULT_SETTINGS = { autoRefresh: true, vpnAuto: true, vpnReq: false, tmdbKey: '', hideLive: [], hideSeries: [], hideVod: [], lite: false, theme: 'graphite', skin: 'glass', saver: 5, nativeVod: true };
+const DEFAULT_SETTINGS = { autoRefresh: true, vpnAuto: true, vpnReq: false, tmdbKey: '', hideLive: [], hideSeries: [], hideVod: [], lite: false, theme: 'nebula', skin: 'nebula', accent: 'nebula', hideTabs: [], saver: 5, nativeVod: true };
 
 let state = { channels: [], favs: [], recent: [], sources: [], settings: { ...DEFAULT_SETTINGS }, cat: 'Alle', view: 'home' };
 let playerOpen = false, sheetOpen = false, currentId = null, osdTimer = null, lastFocus = null, playerFocus = null, vod = null, editId = null, xtFmt = 'm3u8';
@@ -30,6 +30,7 @@ function load() {
     state.recent = JSON.parse(localStorage.getItem(KEY.recent) || '[]');
     state.sources = JSON.parse(localStorage.getItem(KEY.src) || '[]');
     state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(KEY.set) || '{}') };
+    migrateSettings(state.settings);
     if (raw !== null) { chSaved.ref = state.channels; chSaved.len = state.channels.length; }   // schon gespeichert
   } catch (e) { state.channels = DEMO.map(c => ({ ...c })); }
   for (const c of state.channels) if (!c.src) c.src = c.url === DEMO_URL ? 'demo' : 'manual';
@@ -38,6 +39,20 @@ function load() {
 /* Die Senderliste ist oft mehrere MB groß – nur schreiben, wenn sie sich geändert hat (neue Liste oder andere Länge;
    Änderungen an einzelnen Sendern setzen chSaved.ref = null). */
 const chSaved = { ref: null, len: -1 };
+/** V2: einmalig auf das neue Design „Nebula“ umstellen – nur wer bisher das alte Standard-Design „Glas“ hatte.
+ *  Bewusst gewählte Designs (Kino, Minimal, Neon) und alle übrigen Einstellungen bleiben unverändert. */
+function migrateSettings(s) {
+  if (s.v2) return;
+  const raw = (() => { try { return JSON.parse(localStorage.getItem(KEY.set) || 'null'); } catch (e) { return null; } })();
+  if (raw) {   // bestehende Installation (Neuinstallationen bekommen ohnehin die Standardwerte)
+    if (!raw.skin || raw.skin === 'glass') { s.skin = 'nebula'; s.theme = !raw.theme || raw.theme === 'graphite' || raw.theme === 'wave-blue' ? 'nebula' : raw.theme; }
+    else if (!raw.theme) s.theme = 'graphite';   // alter Standard-Hintergrund bleibt bei Kino/Minimal/Neon erhalten
+  }
+  if (!s.accent) s.accent = 'nebula';
+  if (!Array.isArray(s.hideTabs)) s.hideTabs = [];
+  s.v2 = 1;
+  try { localStorage.setItem(KEY.set, JSON.stringify(s)); } catch (e) {}
+}
 function persist() {
   try {
     if (state.channels !== chSaved.ref || state.channels.length !== chSaved.len) {
@@ -541,6 +556,10 @@ function renderSettings() {
   $('#catOpenSub').textContent = nl || ns || nv ? `Live-TV: ${nl} · Serien: ${ns} · Filme: ${nv} ausgeblendet` : 'Alle Kategorien sichtbar';
   const wk = ST.sum(ST.day(Date.now() - 6 * 864e5), ST.day());
   $('#statsOpenSub').textContent = `${fmtDur(Object.values(wk.t).reduce((a, b) => a + b, 0))} in den letzten 7 Tagen`;
+  const hl = HB.locked();
+  $('#heroUnlock').classList.toggle('hidden', !hl);
+  $('#heroSetOpen').classList.toggle('hidden', hl);
+  $('#heroSetSub').textContent = hl ? 'Zentral gesperrt – gilt auf allen Geräten' : 'Quelle, Anzahl, Wechsel, Höhe, sichtbare Elemente';
   $('#manageOpenSub').textContent = `${state.channels.length} Kanäle · ${state.favs.length} Favoriten`;
 }
 function renderWlGroup() {
@@ -599,33 +618,7 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.add('off'), 3500);
 }
 
-/* ================= Hero (Top-Serien, sonst Live-Sender) ================= */
-let heroItems = [], heroIdx = 0, heroTimer = null;
-function setupHero() {
-  // Billboard: abwechselnd Top-Serien und Top-Filme der Woche (nur, was der Anbieter hat)
-  const tv = (availList('top', 'tv') || []).filter(p => p.backdrop).slice(0, 4);
-  const mv = (availList('mTop', 'movie') || []).filter(p => p.backdrop).slice(0, 3);
-  heroItems = [];
-  for (let i = 0; i < Math.max(tv.length, mv.length); i++) { if (tv[i]) heroItems.push(tv[i]); if (mv[i]) heroItems.push(mv[i]); }
-  heroIdx = 0;
-  renderHero();
-  clearInterval(heroTimer);
-  if (heroItems.length > 1) heroTimer = setInterval(() => {
-    if (state.view !== 'home' || playerOpen || sheetOpen || $('#hero').contains(document.activeElement)) return;
-    heroIdx = (heroIdx + 1) % heroItems.length;
-    renderHero();
-  }, 9000);
-}
-let heroFlipAt = 0;
-/** Billboard per Fernbedienung weiterblättern; Fokus bleibt auf dem gleichen Button. */
-function heroFlip(step, from) {
-  heroFlipAt = Date.now();
-  const which = from && from.dataset && from.dataset.play ? 'play' : 'show';
-  heroIdx = (heroIdx + step + heroItems.length) % heroItems.length;
-  renderHero();
-  const b = $(`#heroContent [data-${which}]`);
-  if (b) b.focus({ preventScroll: true });
-}
+/* ================= Billboard: Hintergrund & Einblendung (Steuerung in hero.js) ================= */
 let heroLayer = 0, heroShown = '', heroAnimKey = '';
 /** Hintergrund weich überblenden (zwei Ebenen, Ken-Burns-Zoom). */
 function heroBackdrop(url) {
@@ -649,40 +642,6 @@ function heroEnter(key) {
   heroAnimKey = key;
   const box = $('#heroContent');
   box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter');
-}
-function renderHero() {
-  const box = $('#heroContent');
-  if (heroItems.length) {
-    const p = heroItems[heroIdx];
-    heroBackdrop(`${TM.IMG}w1280${p.backdrop}`);
-    const d = TM.details_[p.type + ':' + p.id];
-    const logo = d && TM.pickLogo(d);
-    const film = p.type === 'movie';
-    box.innerHTML = `<div class="eyebrow"><span class="t10">TOP<b>10</b></span>Platz ${TM.list(film ? 'mTop' : 'top').indexOf(p) + 1} der ${film ? 'Filme' : 'Serien'} diese Woche</div>
-      ${logo ? `<img class="hero-logo" src="${TM.IMG}w500${logo}" alt="">` : `<h1>${esc(p.title)}</h1>`}
-      <div class="meta">${esc(TM.info(p))}</div>
-      <p class="ov">${esc(p.overview)}</p>
-      <div class="btn-row"><button class="btn primary focusable" data-play="${p.type}:${p.id}">▶ Abspielen</button>
-      <button class="btn focusable" data-show="${p.type}:${p.id}">Details</button></div>`;
-    $('#heroDots').innerHTML = heroItems.map((_, i) => `<i class="${i === heroIdx ? 'on' : ''}"></i>`).join('');
-    heroEnter('tmdb:' + p.id);
-    if (!d) TM.details(p.type, p.id).then(() => {
-      if (heroItems[heroIdx] !== p) return;
-      const f = document.activeElement, w = f && f.closest && f.closest('#hero') ? (f.dataset.play ? 'play' : 'show') : null;
-      renderHero();
-      if (w) { const b = $(`#heroContent [data-${w}]`); if (b) b.focus({ preventScroll: true }); }
-    }).catch(() => {});
-    return;
-  }
-  heroBackdrop('');
-  $('#heroDots').innerHTML = '';
-  // Kein Sender als Billboard: solange die Top-Titel laden, ein ruhiger Platzhalter
-  const ready = TM.key() && (state.sources.length || !XS.accounts().length);
-  box.innerHTML = ready
-    ? `<div class="eyebrow"><span class="t10">TOP<b>10</b></span>Serien &amp; Filme diese Woche</div><h1 class="hero-wait">Lade Top-Titel …</h1>`
-    : `<div class="eyebrow">Willkommen</div><h1>StreamTV</h1><p class="ov">${TM.key() ? 'Füge unter „Einstellungen“ eine M3U-Playlist oder einen Xtream-Zugang hinzu.' : 'Melde dich unter „Einstellungen“ mit deinem Watchlist-Konto an oder hinterlege einen TMDB-Schlüssel, um die Top-Serien und -Filme zu sehen.'}</p>
-       <div class="btn-row"><button class="btn primary focusable" data-view="settings">Einrichten</button></div>`;
-  heroEnter(ready ? 'wait' : 'setup');
 }
 
 /* ================= Neue Folgen (Watchlist + TMDB) ================= */
@@ -888,6 +847,12 @@ async function openSheet(key) {
     try { const d = await TM.details(p.type, p.id); if (sheetOpen && !ip) renderSheet(p, d); } catch (e) {}
   }
 }
+/** Besetzung als runde Porträts (TMDB, nur Darsteller mit Foto). */
+function castHTML(d) {
+  const c = d && d.cast;
+  if (!c || !c.length) return '';
+  return `<div class="cast" aria-label="Besetzung">${c.slice(0, 10).map(x => `<span class="cast-p"><span class="ph"><img src="${TM.IMG}w185${esc(x.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><b>${esc(x.n)}</b>${x.r ? `<small>${esc(x.r)}</small>` : ''}</span>`).join('')}</div>`;
+}
 function renderSheet(p, d) {
   const key = p.type + ':' + p.id;
   const bd = (d && d.backdrop_path) || p.backdrop;
@@ -908,6 +873,7 @@ function renderSheet(p, d) {
     <div class="meta">${esc(meta)}</div>
     <p class="ov">${esc((d && d.overview) || p.overview || 'Keine Beschreibung vorhanden.')}</p>
     ${prov.length ? `<div class="prov">${prov.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}
+    ${castHTML(d)}
     <div class="btn-row">
       <button class="btn primary focusable" id="shIptv" data-iptv="${key}">▶ Beim Anbieter suchen</button>
       ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? '✓ Watchlist' : '+ Auf die Watchlist'}</button>` : ''}
@@ -1122,6 +1088,7 @@ function renderIptv(focusResume) {
       <div class="meta ${ip.status === 'error' ? 'err' : ''}">${esc(sub)}</div>
       ${ov ? `<p class="ep-ov">${esc(ov)}</p>` : ''}
       <div class="btn-row">${btns.join('')}</div>
+      ${ip.status === 'show' ? castHTML(d) : ''}
     </div>
     <div class="ip-body">${body}</div>`;
   if (ip.status === 'show' && !ip.d && p.id > 0 && !ip.dBusy && TM.key()) {   // Beschreibung & Logo nachladen
@@ -1317,7 +1284,7 @@ function catalogMore(kind, force) {
   S.shown = n;
 }
 /** Katalog-Titel in der bestehenden Staffel-/Folgen- bzw. Filmansicht öffnen. */
-function openCatalogItem(kind, i) {
+function openCatalogItem(kind, i, autoplay) {
   const x = CAT[kind].items && CAT[kind].items[i];
   if (!x || sheetOpen) return;
   lastFocus = document.activeElement; sheetOpen = true;
@@ -1326,7 +1293,7 @@ function openCatalogItem(kind, i) {
   sheetAnim();
   $('#sheetBd').style.backgroundImage = x.it.cover ? `url("${x.it.cover.replace(/"/g, '%22')}")` : 'none';
   const p = { type: kind === 'vod' ? 'movie' : 'tv', id: x.it.tmdb || 0, title: cleanName(x.it.name), backdrop: null, poster: null };
-  ip = { p, d: null, status: 'loadingShow', msg: '', hits: [{ acc: x.acc, it: x.it, s: 100 }], sel: null, info: null, season: null, token: Date.now(), cat: true };
+  ip = { p, d: null, status: 'loadingShow', msg: '', hits: [{ acc: x.acc, it: x.it, s: 100 }], sel: null, info: null, season: null, token: Date.now(), cat: true, autoplay: autoplay ? {} : null };
   pushOverlay('iptv');
   $('#sheet').classList.add('iptv');
   selectHit(0);
@@ -1839,6 +1806,7 @@ window.addEventListener('popstate', () => {
   else if (top === 'player') closePlayer(true);
   else if (top === 'iptv') closeIptv(true);
   else if (top === 'sheet') closeSheet(true);
+  else if (top === 'herocfg') closeHeroCfg(true);
 });
 // Wird von der App aufgerufen, wenn kein Overlay offen ist: erst zur Startseite, dann beenden
 function handleBack() {
@@ -2299,18 +2267,26 @@ async function fillNext() {
 }
 /* ---------- Intro, Rückblick, Abspann überspringen ---------- */
 // Quellen: TheIntroDB → selbst gelernt pro Serie → Faustregel (siehe skip.js)
-// INTRO_SKIP bewusst knapp: lieber noch im Intro landen als schon in der Folge
+// Reihenfolge der Quellen: Kapitelmarken im Stream → TheIntroDB → selbst gemerktes Intro-Ende (pro Serie) → gelernt → Faustregel
+// Faustregel-Sprung (Standard +85 s) und Button-Timeout sind im Player-Zahnrad einstellbar (PS.jump, PS.hide)
 // AUTO_NEXT: Sekunden bis „Nächste Folge“ automatisch ausgelöst wird (Auto-Play)
-// SKIP_HIDE: „Intro/Rückblick überspringen“ verschwindet nach 10 s, ▲▼ holt den Button zurück
-const INTRO_WINDOW = 300, INTRO_SKIP = 60, LEARN_MARGIN = 4, AUTO_NEXT = 10, SKIP_HIDE = 10000;
+const INTRO_WINDOW = 300, LEARN_MARGIN = 4, AUTO_NEXT = 10, MARK_WINDOW = 150;
 let skipKind = null, skipSeg = null, skipTimer = null, skipShownAt = 0, autoTimer = null, autoLeft = 0;
 /* Wiedergabe-Einstellungen (Zahnrad im Player): off = ausgeblendet, show = Button, auto = automatisch */
 const PS = {
   KEY: 'streamtv.playback', p: null,
-  get() { if (!this.p) { try { this.p = { intro: 'show', next: 'auto', ...JSON.parse(localStorage.getItem(this.KEY) || '{}') }; } catch (e) { this.p = { intro: 'show', next: 'auto' }; } } return this.p; },
+  DEF: { intro: 'show', next: 'auto', jump: 85, hide: 10 },
+  get() {
+    if (!this.p) {
+      try { this.p = { ...this.DEF, ...JSON.parse(localStorage.getItem(this.KEY) || '{}') }; } catch (e) { this.p = { ...this.DEF }; }
+      if (!this.p.recap) this.p.recap = this.p.intro;   // V2: Rückblick eigener Schalter, übernimmt die bisherige Intro-Einstellung
+    }
+    return this.p;
+  },
   set(k, v) { this.get()[k] = v; try { localStorage.setItem(this.KEY, JSON.stringify(this.p)); } catch (e) {} }
 };
-const segMode = seg => PS.get()[seg.kind === 'outro' ? 'next' : 'intro'];
+const segMode = seg => PS.get()[seg.kind === 'outro' ? 'next' : seg.kind === 'recap' ? 'recap' : 'intro'];
+const introJump = () => Number(PS.get().jump) || 85;
 const outroLen = d => Math.max(60, Math.min(150, d * 0.04));
 /** Schlüssel zum Lernen: TMDB-Serie, sonst Anbieter-Serie. */
 const serKey = v => !v || v.ep.movie ? null : v.ctx && v.ctx.tmdb ? v.ctx.tmdb : v.ctx && v.ctx.acc ? 'xs:' + v.ctx.acc + '|' + v.ctx.sid : 'show:' + v.show;
@@ -2324,13 +2300,22 @@ async function loadSegs(v, d) {
   const t = v.ctx && v.ctx.tmdb ? String(v.ctx.tmdb).split(':') : null;
   const db = t && Number(t[1]) > 0 ? await SK.fromDb(t[0] === 'movie' ? 'movie' : 'tv', Number(t[1]), v.ep.season, v.ep.num, d) : null;
   if (vod !== v) return;
-  const L = SK.learned(serKey(v)), segs = [];
-  if (db && db.recap && db.recap.e && db.recap.e < d * 0.5) segs.push({ kind: 'recap', from: db.recap.s, to: db.recap.e, target: db.recap.e, src: 'db' });
+  const L = SK.learned(serKey(v)), mark = SK.marked(serKey(v)), ch = chapterSegs(d), segs = [];
+  if (ch) {   // 1. Kapitelmarken aus der Quelle haben Vorrang
+    if (ch.recap) segs.push({ kind: 'recap', from: ch.recap.s, to: ch.recap.e, target: ch.recap.e, src: 'chap' });
+    if (ch.intro) segs.push({ kind: 'intro', from: ch.intro.s, to: ch.intro.e, target: ch.intro.e, src: 'chap' });
+    if (ch.credits) segs.push({ kind: 'outro', from: ch.credits.s, to: ch.credits.e < d - 10 ? ch.credits.e : d, target: ch.credits.e < d - 10 ? ch.credits.e : null, src: 'chap' });
+  }
+  const has = k => segs.some(x => x.kind === k);
+  if (!has('recap') && db && db.recap && db.recap.e && db.recap.e < d * 0.5) segs.push({ kind: 'recap', from: db.recap.s, to: db.recap.e, target: db.recap.e, src: 'db' });
   const dbIntro = db && db.intro && db.intro.e && db.intro.e - db.intro.s <= 300 && db.intro.e < d * 0.5 ? db.intro : null;
-  if (dbIntro) segs.push({ kind: 'intro', from: dbIntro.s, to: dbIntro.e, target: dbIntro.e, src: 'db' });
+  if (has('intro')) {}
+  else if (dbIntro) segs.push({ kind: 'intro', from: dbIntro.s, to: dbIntro.e, target: dbIntro.e, src: 'db' });
+  else if (!v.ep.movie && mark && mark < d * 0.5) segs.push({ kind: 'intro', from: Math.max(0, mark - MARK_WINDOW), to: mark, target: mark, src: 'mark' });
   else if (!v.ep.movie && L.intro) segs.push({ kind: 'intro', from: Math.max(0, L.intro.s - 10), to: L.intro.e, target: Math.max(L.intro.s, L.intro.e - LEARN_MARGIN), start: L.intro.s, src: 'learn' });
   else if (!v.ep.movie && d > 180) segs.push({ kind: 'intro', from: 0, to: Math.min(INTRO_WINDOW, d * 0.3), target: null, src: 'auto' });
-  if (db && db.credits && db.credits.s > d * 0.5) {
+  if (has('outro')) {}
+  else if (db && db.credits && db.credits.s > d * 0.5) {
     const post = db.credits.e && db.credits.e < d - 10;   // Szene nach dem Abspann
     segs.push({ kind: 'outro', from: db.credits.s, to: post ? db.credits.e : d, target: post ? db.credits.e : null, src: 'db' });
   } else if (L.outro && !v.ep.movie && L.outro < d * 0.5) segs.push({ kind: 'outro', from: d - L.outro, to: d, target: null, src: 'learn' });
@@ -2339,6 +2324,37 @@ async function loadSegs(v, d) {
   // Fortgesetzt hinter Intro/Rückblick → dafür nicht mehr fragen
   if (v.startAt > 0) for (const sg of segs) if (sg.kind !== 'outro' && v.startAt > sg.from + 2) v.used[sg.kind] = true;
   checkSkip();
+}
+/** Kapitelmarken des Streams (WebVTT-Kapitel, im Browser-Player): „Intro“, „Vorspann“, „Rückblick“, „Abspann“ … */
+function chapterSegs(d) {
+  if (NV.on) return null;   // nativer Player liefert keine Kapitel
+  try {
+    const out = {};
+    for (const tr of video.textTracks || []) {
+      if (tr.kind !== 'chapters') continue;
+      if (tr.mode === 'disabled') tr.mode = 'hidden';
+      for (const c of tr.cues || []) {
+        const n = String(c.text || c.id || '').toLowerCase(), s = c.startTime, e = c.endTime;
+        if (!(e > s)) continue;
+        if (!out.intro && /intro|opening|vorspann|titelsequenz/.test(n) && e < d * 0.5) out.intro = { s, e };
+        else if (!out.recap && /recap|previously|rückblick|zuvor/.test(n) && e < d * 0.5) out.recap = { s, e };
+        else if (!out.credits && /credits|abspann|ending|outro/.test(n) && s > d * 0.5) out.credits = { s, e };
+      }
+    }
+    return out.intro || out.recap || out.credits ? out : null;
+  } catch (e) { return null; }
+}
+/** „Intro-Ende merken“: aktuelle Stelle als Intro-Ende der Serie speichern – gilt für alle Folgen. */
+function markIntro() {
+  if (!vod || vod.ep.movie) { toast('Intro-Ende lässt sich nur bei Serien merken'); return; }
+  const t = video.currentTime || 0, d = isFinite(video.duration) ? video.duration : 0;
+  if (t < 15 || (d && t > Math.min(900, d * 0.5))) { toast('Bitte direkt am Ende des Intros drücken (in der ersten Hälfte der Folge)'); return; }
+  SK.mark(serKey(vod), t);
+  vod.segs = (vod.segs || []).filter(x => x.kind !== 'intro').concat([{ kind: 'intro', from: Math.max(0, t - MARK_WINDOW), to: t, target: t, src: 'mark' }]);
+  vod.used.intro = true;
+  if (skipKind === 'intro') hideSkip();
+  toast(`Intro-Ende bei ${fmtTime(t)} gemerkt – gilt für alle Folgen dieser Serie`);
+  renderVosd();
 }
 function showSkip(seg) {
   const b = $('#pSkip');
@@ -2363,12 +2379,13 @@ function showSkip(seg) {
     : seg.kind === 'recap' ? 'Rückblick überspringen'
     : next ? (autoNext ? nextLabel(AUTO_NEXT) : 'Nächste Folge') : 'Abspann überspringen';
   b.dataset.src = seg.src;
-  b.classList.remove('hidden');
+  clearTimeout(b._out); b.classList.remove('hidden', 'out');
   if (vod && VC.zone !== 'btns' && !SC.on) VC.zone = 'skip';
   if (vod) renderVosd();
   clearTimeout(skipTimer);
   // Intro/Rückblick: nie automatisch springen – nur ausblenden (▲▼ zeigt ihn wieder)
-  if (seg.kind !== 'outro') skipTimer = setTimeout(() => { if (vod && skipSeg === seg) { vod.hid[seg.kind] = true; hideSkip(); } }, SKIP_HIDE);
+  const hideS = Number(PS.get().hide);
+  if (seg.kind !== 'outro' && hideS > 0) skipTimer = setTimeout(() => { if (vod && skipSeg === seg) { vod.hid[seg.kind] = true; hideSkip(); } }, hideS * 1000);
   clearInterval(autoTimer);
   if (autoNext) startAutoNext(seg);
 }
@@ -2387,7 +2404,8 @@ function startAutoNext(seg) {
 function hideSkip() {
   clearTimeout(skipTimer); clearInterval(autoTimer);
   skipKind = null; skipSeg = null;
-  $('#pSkip').classList.add('hidden');
+  const b = $('#pSkip');
+  if (!b.classList.contains('hidden')) { b.classList.add('out'); clearTimeout(b._out); b._out = setTimeout(() => { if (!skipKind) b.classList.add('hidden'); }, 300); }
   if (typeof VC !== 'undefined' && VC.zone === 'skip') { VC.zone = 'bar'; if (vod) renderVosd(); }
 }
 function checkSkip() {
@@ -2447,9 +2465,9 @@ function doSkip(quiet) {
   if (!vod || !seg) return;
   vod.used[seg.kind] = true;
   if (seg.kind !== 'outro' || seg.target != null) {
-    const from = video.currentTime || 0, to = seg.target != null ? seg.target : from + INTRO_SKIP;
+    const from = video.currentTime || 0, to = seg.target != null ? seg.target : from + introJump();
     seekTo(to);
-    if (seg.kind === 'intro' && seg.src !== 'db') noteSeek(from, to, 'btn');
+    if (seg.kind === 'intro' && (seg.src === 'auto' || seg.src === 'learn')) noteSeek(from, to, 'btn');
     if (!quiet) showOsd();
     return;
   }
@@ -2660,6 +2678,9 @@ const SC = { on: false, pos: 0, from: 0, holdStart: 0, last: 0, t: null };
 function vButtons() {
   const next = vod && !vod.ep.movie && (hasNext(vod) || (vod.ctx && vod.ctx.sid && vod.list.length === 1));
   $('#vNext').classList.toggle('hidden', !next);
+  // „Intro-Ende merken“ nur bei Serien in den ersten Minuten (danach ergibt es keinen Sinn mehr)
+  const t = video.currentTime || 0, d = isFinite(video.duration) ? video.duration : 0;
+  $('#vMark').classList.toggle('hidden', !vod || vod.ep.movie || t < 15 || t > Math.min(900, (d || 1800) * 0.5));
   return $$('#vosd .v-btns .vb').filter(b => !b.classList.contains('hidden'));
 }
 function renderVosd() {
@@ -2725,6 +2746,7 @@ function vodButton(id) {
   else if (id === 'rew') seek(-10);
   else if (id === 'fwd') seek(10);
   else if (id === 'next') { zap(1); return; }
+  else if (id === 'mark') { markIntro(); return; }
   else if (id === 'menu') { openMenu(); return; }
   else if (id === 'set') { openMenu('play'); return; }
   else if (id === 'close') { closePlayer(); return; }
@@ -2742,6 +2764,7 @@ function vodKey(e) {
   // Ausgeblendet: ◀▶ spult sofort, OK pausiert, ▲▼ blendet ein
   if (VC.zone === 'skip' && !skipKind) VC.zone = 'bar';
   if (VC.zone === 'skip') {   // „Intro überspringen“ ist ausgewählt
+    if (k === 'ArrowRight' && !e.repeat) { doSkip(); return true; }   // ▶ auf dem Button = überspringen
     if (k === 'ArrowLeft' || k === 'ArrowRight') { VC.zone = 'bar'; scrubKey(k === 'ArrowLeft' ? -1 : 1, e); }
     else if (k === 'ArrowDown') VC.zone = shown ? 'btns' : 'bar';
     else if (k === 'ArrowUp' && shown) VC.zone = 'gear';
@@ -2880,6 +2903,9 @@ function playerKey(e) {
   // Faustregel-Intro (Zeitpunkt unbekannt): auch ⏩ überspringt
   if (skipSeg && skipSeg.src === 'auto' && k === 'MediaFastForward') { e.preventDefault(); doSkip(); return; }
   if (skipKind && ['Enter', ' '].includes(k) && (!vod || VC.zone === 'skip')) { e.preventDefault(); doSkip(); return; }
+  // Tastenkürzel (Tastatur/Web): S = überspringen, I = Intro-Ende merken
+  if (vod && skipKind && (k === 's' || k === 'S')) { e.preventDefault(); doSkip(); return; }
+  if (vod && (k === 'i' || k === 'I')) { e.preventDefault(); markIntro(); return; }
   if (vod && k !== 'ContextMenu' && k !== 'm' && k !== 'M') {
     if (['Escape', 'Backspace', 'GoBack', 'BrowserBack'].includes(k) && !SC.on) { e.preventDefault(); closePlayer(); return; }
     if ((k === 'ArrowUp' || k === 'ArrowDown') && !SC.on && reshowSkip()) { e.preventDefault(); vod.touched = true; showOsd(); return; }
@@ -3049,10 +3075,14 @@ function setDim(j) {
 }
 const PS_VALS = ['off', 'show', 'auto'], PS_NAMES = ['Aus', 'Anzeigen', 'Automatisch'];
 const psRow = (k, label, desc) => ({ label, desc, names: PS_NAMES, get: () => Math.max(0, PS_VALS.indexOf(PS.get()[k])), set: j => PS.set(k, PS_VALS[j]), skip: true });
+const psNum = (k, label, vals, name, desc) => ({ label, desc: vals.map(desc), names: vals.map(name), get: () => Math.max(0, vals.indexOf(Number(PS.get()[k]))), set: j => PS.set(k, vals[j]), skip: true });
 const PS_ROWS = [
   { label: 'Helligkeit', desc: DIM_LV.map(v => v === 100 ? 'Normale Helligkeit' : `Bild auf ${v} % gedimmt`), names: DIM_NAMES, get: () => dimIdx, set: setDim },
-  psRow('intro', 'Intro & Rückblick überspringen', ['Kein Button', 'Button wird angezeigt', 'Wird automatisch übersprungen']),
-  psRow('next', 'Nächste Folge', ['Kein Button, kein Auto-Play', 'Button ohne Countdown', 'Startet automatisch nach 10 s'])
+  psRow('intro', 'Intro überspringen', ['Kein Button', 'Button wird angezeigt', 'Wird automatisch übersprungen (wenn das Ende bekannt ist)']),
+  psRow('recap', 'Rückblick überspringen', ['Kein Button', 'Button wird angezeigt', 'Wird automatisch übersprungen (wenn das Ende bekannt ist)']),
+  psRow('next', 'Abspann · Nächste Folge', ['Kein Button, kein Auto-Play', 'Button ohne Countdown', 'Startet automatisch nach 10 s']),
+  psNum('hide', 'Button ausblenden nach', [5, 10, 20, 0], n => n ? n + ' s' : 'Nie', n => n ? `„Überspringen“ verschwindet nach ${n} s (▲▼ holt ihn zurück)` : '„Überspringen“ bleibt sichtbar, solange das Intro läuft'),
+  psNum('jump', 'Sprung ohne Daten', [60, 85, 90, 120], n => '+' + n + ' s', n => `Ohne bekannte Intro-Zeiten springt „Intro überspringen“ ${n} s weiter`)
 ];
 function renderPlaySettings(focusIdx) {
   const rows = PS_ROWS.map((r, ri) => {
@@ -3061,9 +3091,17 @@ function renderPlaySettings(focusIdx) {
       <span class="ps-seg" style="--i:${i};--n:${n}"><i></i>${r.names.map((nm, j) => `<span class="${j === i ? 'on' : ''}" data-pv="${j}">${nm}</span>`).join('')}</span>
       <span class="ps-d">${r.desc[i]}</span></button>`;
   });
-  $('#pMenu').innerHTML = `<div class="pm-title">Wiedergabe</div>${rows.join('')}<button class="pm-item muted" data-pclose>Schließen</button>`;
+  const sk = vod && !vod.ep.movie ? serKey(vod) : null, mk = sk && SK.marked(sk);
+  const acts = sk ? `<div class="pm-h">Intro dieser Serie</div>
+    <button class="pm-item" data-psact="mark"><span class="ck">⚑</span>Intro-Ende hier merken<small class="pm-sub">${mk ? 'Gemerkt: ' + fmtTime(mk) + ' – gilt für alle Folgen' : 'An der Stelle drücken, an der die Folge beginnt (Taste I)'}</small></button>
+    ${mk ? '<button class="pm-item" data-psact="unmark"><span class="ck">✕</span>Gemerktes Intro-Ende löschen</button>' : ''}` : '';
+  $('#pMenu').innerHTML = `<div class="pm-title">Wiedergabe</div>${rows.join('')}${acts}<button class="pm-item muted" data-pclose>Schließen</button>`;
   const btns = $$('#pMenu .pm-item'), f = btns[Math.max(0, Math.min(btns.length - 1, focusIdx || 0))];
   if (f) f.focus({ preventScroll: true });
+}
+function psAction(a) {
+  if (a === 'mark') { closeMenu(); markIntro(); }
+  else if (a === 'unmark') { SK.unmark(serKey(vod)); toast('Gemerktes Intro-Ende gelöscht'); renderPlaySettings(PS_ROWS.length); }
 }
 function setPs(ri, j) {
   const r = PS_ROWS[ri], n = r.names.length;
@@ -3081,7 +3119,7 @@ function settingsKey(e) {
     return;
   }
   const b = document.activeElement, ri = b && b.dataset.ps != null ? Number(b.dataset.ps) : -1;
-  if (ri < 0) { if (k === 'Enter' || k === ' ') closeMenu(); return; }
+  if (ri < 0) { if (k === 'Enter' || k === ' ') { if (b && b.dataset.psact) psAction(b.dataset.psact); else closeMenu(); } return; }
   const cur = PS_ROWS[ri].get(), max = PS_ROWS[ri].names.length - 1;
   if (k === 'ArrowLeft') { if (cur > 0) setPs(ri, cur - 1); }
   else if (k === 'ArrowRight') { if (cur < max) setPs(ri, cur + 1); }
@@ -3171,6 +3209,7 @@ $('#pMenu').addEventListener('click', e => {
   e.stopPropagation();
   const r = e.target.closest('[data-ps]'), v = e.target.closest('[data-pv]');
   if (r) setPs(Number(r.dataset.ps), v ? Number(v.dataset.pv) : PS_ROWS[Number(r.dataset.ps)].get() + 1);
+  else if (e.target.closest('[data-psact]')) psAction(e.target.closest('[data-psact]').dataset.psact);
   else if (e.target.closest('[data-pclose]')) closeMenu();
 });
 $('#pMenu').addEventListener('click', e => { if (menuMode === 'play') return; const b = e.target.closest('[data-pm]'); if (!b) return; const fn = menuActs[Number(b.dataset.pm)]; closeMenu(); if (fn) fn(); });
@@ -3544,16 +3583,17 @@ document.addEventListener('keydown', e => {
   const typing = a && ((a.tagName === 'INPUT' && !a.readOnly) || a.tagName === 'TEXTAREA');
   if (sheetOpen && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); ip ? closeIptv() : closeSheet(); return; }
   if (typing && !['ArrowUp', 'ArrowDown', 'Escape'].includes(e.key)) return;
+  if (HB.cfgOpen && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); closeHeroCfg(); return; }
   if (state.view === 'cats' && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); closeCats(); return; }
   if (state.view === 'manage' && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); closeManage(); return; }
   // Reiterleiste: ◀ ▶ wechselt den Reiter sofort, ohne OK
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && a && a.closest && a.closest('.tabbar') && !sheetOpen) {
-    const tabs = $$('.tabbar [data-view]'), nx = tabs[tabs.indexOf(a) + (e.key === 'ArrowRight' ? 1 : -1)];
+    const tabs = $$('.tabbar [data-view]').filter(b => !b.classList.contains('hidden')), nx = tabs[tabs.indexOf(a) + (e.key === 'ArrowRight' ? 1 : -1)];
     if (nx) { e.preventDefault(); tabPreview(nx); return; }
   }
   // Billboard (Top-Empfehlungen): ◀ am ersten / ▶ am letzten Button blättert durch die Titel
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && a && a.closest && a.closest('#heroContent') && heroItems.length > 1 && !sheetOpen) {
-    const btns = $$('#heroContent .focusable'), i = btns.indexOf(a), right = e.key === 'ArrowRight';
+    const btns = $$('#heroContent .focusable'), i = btns.indexOf(a), right = e.key === 'ArrowRight';   // ◀ am ersten / ▶ am letzten Button
     if (right ? i === btns.length - 1 : i === 0) { e.preventDefault(); if (!e.repeat || Date.now() - heroFlipAt > 350) heroFlip(right ? 1 : -1, a); return; }
   }
   if (WLM.on) {
@@ -3598,6 +3638,16 @@ document.addEventListener('click', e => {
   if (ipo) { openIptv(ipo.dataset.iptv); return; }
   const ls = t.closest('[data-livesearch]');
   if (ls) { liveSearch(ls.dataset.livesearch); return; }
+  if (t.closest('#heroCfg') && heroCfgClick(t)) return;
+  if (t.closest('#heroGear')) { openHeroCfg(); return; }
+  if (t.closest('#heroPrev')) { heroFlip(-1); return; }
+  if (t.closest('#heroNext')) { heroFlip(1); return; }
+  const hd = t.closest('[data-hdot]');
+  if (hd) { heroGo(Number(hd.dataset.hdot)); return; }
+  const hp = t.closest('[data-hplay]');
+  if (hp) { const k = hp.dataset.hplay; openSheet(k).then(() => { if (sheetOpen && !ip) openIptv(k, {}); }); return; }
+  const hc = t.closest('[data-hplay-cat]');
+  if (hc) { const [k, n] = hc.dataset.hplayCat.split(':'); openCatalogItem(k, Number(n), true); return; }
   const pl = t.closest('[data-play]');
   if (pl) { const k = pl.dataset.play; openSheet(k).then(() => { if (sheetOpen && !ip) openIptv(k); }); return; }
   const shw = t.closest('[data-show]');
@@ -3876,9 +3926,17 @@ $('#addSrcToggle').addEventListener('click', () => {
 });
 $$('#saverSeg [data-saver]').forEach(b => b.addEventListener('click', () => { state.settings.saver = Number(b.dataset.saver); persist(); renderSettings(); b.focus({ preventScroll: true }); }));
 $('#saverNow').addEventListener('click', () => openSaver());
+$('#heroSetOpen').addEventListener('click', () => openHeroCfg());
+$('#heroUnlock').addEventListener('click', () => { HB.unlock(); renderSettings(); setupHero(); toast('Startseiten-Leiste entsperrt'); const b = $('#heroSetOpen'); if (b) b.focus({ preventScroll: true }); });
 $$('#themeSeg [data-theme]').forEach(b => b.addEventListener('click', () => { state.settings.theme = b.dataset.theme; persist(); applyTheme(); b.focus({ preventScroll: true }); }));
 // Design wählen: setzt auch den passenden Hintergrund (danach frei änderbar)
-const SKIN_BG = { glass: 'wave-blue', cinema: 'black', minimal: 'wave-mono', neon: 'wave-neon' };
+const SKIN_BG = { nebula: 'nebula', glass: 'wave-blue', cinema: 'black', minimal: 'wave-mono', neon: 'wave-neon' };
+$$('#accentSeg [data-accent]').forEach(b => b.addEventListener('click', () => { state.settings.accent = b.dataset.accent; persist(); applyTheme(); b.focus({ preventScroll: true }); }));
+$$('#tabsSeg [data-tab]').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.tab, h = new Set(state.settings.hideTabs || []);
+  h.has(t) ? h.delete(t) : h.add(t);
+  state.settings.hideTabs = [...h]; persist(); applyTabs(); b.focus({ preventScroll: true });
+}));
 $$('#skinSeg [data-skin]').forEach(b => b.addEventListener('click', () => {
   state.settings.skin = b.dataset.skin;
   if (SKIN_BG[b.dataset.skin]) state.settings.theme = SKIN_BG[b.dataset.skin];
@@ -4124,6 +4182,15 @@ window.onUpdState = (st, info, which) => {
 function updateHeader() {
   $('header').classList.toggle('scrolled', state.view !== 'home' || window.scrollY > 40);
 }
+/** Ausgeblendete Menüpunkte (Einstellungen → Menüpunkte). Ist der aktive Reiter betroffen, geht es zurück auf „Start“. */
+const HIDEABLE_TABS = ['series', 'movies', 'sport', 'live'];
+function applyTabs() {
+  const h = new Set((state.settings.hideTabs || []).filter(t => HIDEABLE_TABS.includes(t)));
+  HIDEABLE_TABS.forEach(t => $$(`.tabbar [data-view="${t}"]`).forEach(b => b.classList.toggle('hidden', h.has(t))));
+  $$('#tabsSeg [data-tab]').forEach(b => { b.classList.toggle('sel', !h.has(b.dataset.tab)); b.setAttribute('aria-pressed', String(!h.has(b.dataset.tab))); });
+  if (h.has(state.view)) show('home');
+  moveTabInd();
+}
 function moveTabInd() {
   const ind = $('.tab-ind'), b = $('.tabbar button.active');
   if (!ind) return;
@@ -4147,6 +4214,11 @@ function applyTheme() {
   const k = state.settings.skin || 'glass';
   document.documentElement.dataset.skin = k;
   $$('#skinSeg [data-skin]').forEach(b => b.classList.toggle('sel', b.dataset.skin === k));
+  const ac = state.settings.accent || 'nebula';
+  document.documentElement.dataset.accent = ac;
+  $$('#accentSeg [data-accent]').forEach(b => b.classList.toggle('sel', b.dataset.accent === ac));
+  const ar = $('#accentRow'); if (ar) ar.classList.toggle('hidden', k !== 'nebula');
+  applyTabs();
   const tc = $('meta[name=theme-color]'); if (tc) tc.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#000';
 }
 window.addEventListener('scroll', updateHeader, { passive: true });

@@ -249,7 +249,7 @@ const TM = {
       backdrop: o.backdrop_path || null, poster: o.poster_path || null,
       overview: o.overview || '',
       year: String(o.first_air_date || o.release_date || '').slice(0, 4),
-      vote: Number(o.vote_average) || 0, reason: null
+      vote: Number(o.vote_average) || 0, g: o.genre_ids || [], reason: null
     };
   },
   picks(j, force) { return (j.results || []).map(o => this.pick(o, force || o.media_type)).filter(Boolean); },
@@ -457,7 +457,10 @@ const TM = {
   async details(type, id) {
     const k = type + ':' + id;
     if (this.details_[k]) return this.details_[k];
-    const d = await this.get(`/${type}/${id}`, { append_to_response: 'images,watch/providers', include_image_language: 'de,en,null' });
+    const d = await this.get(`/${type}/${id}`, { append_to_response: 'images,watch/providers,credits', include_image_language: 'de,en,null' });
+    // Besetzung: nur die ersten Darsteller mit Foto behalten (Rest der Credits verwerfen, spart Speicher)
+    d.cast = ((d.credits && d.credits.cast) || []).filter(c => c.profile_path).slice(0, 12).map(c => ({ n: c.name, r: c.character || '', img: c.profile_path }));
+    delete d.credits;
     if (!d.overview) {
       try { d.overview = (await this.get(`/${type}/${id}`, { language: 'en-US' })).overview || ''; } catch (e) {}
     }

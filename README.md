@@ -17,7 +17,7 @@ IPTV-Player für Fire TV / Android TV im Apple-Stil (WebView-App, Oberfläche li
 - **Reiter „Serien“ / „Filme“:** oben TMDB-Empfehlungen (nur Titel, die dein Anbieter hat), darunter der komplette Xtream-Katalog (Serien bzw. VOD) mit Covern und Kategorie-Chips; auch große Kataloge (20.000+) laufen flüssig
 - **Suche:** eine Suche für Sender, Serien und Filme des Anbieters
 - **Weiterschauen:** angefangene Folgen und Filme ganz oben auf der Startseite, OK setzt direkt fort (≡ entfernt einen Eintrag)
-- **Intro, Rückblick, Abspann überspringen:** exakte Zeiten aus [TheIntroDB](https://theintrodb.org); fehlt ein Eintrag, lernt die App pro Serie aus dem eigenen Spulverhalten; sonst Faustregel. Im Abspann „Nächste Folge ▶“
+- **Intro, Rückblick, Abspann überspringen:** Reihenfolge: Kapitelmarken im Stream (Browser-Player) → exakte Zeiten aus [TheIntroDB](https://theintrodb.org) → selbst gemerktes Intro-Ende („Intro-Ende merken“ im Player oder Taste I, gilt für alle Folgen der Serie, wird mit dem Konto synchronisiert) → aus dem Spulverhalten gelernt → einstellbarer Sprung (Standard +85 s). Im Player-Zahnrad: Intro, Rückblick und Abspann/Nächste Folge je Aus/Anzeigen/Automatisch, Button-Timeout, Sprungweite. Bedienung: OK oder ▶ auf dem Button, Taste S. Im Abspann „Nächste Folge ▶“
 - **Tonspur & Untertitel:** ≡ im Player (HLS); für MKV/MP4 „In anderem Player öffnen“ (z. B. VLC) mit aktueller Position
 
 **Sport**
@@ -31,6 +31,11 @@ IPTV-Player für Fire TV / Android TV im Apple-Stil (WebView-App, Oberfläche li
 **Empfehlungen & Watchlist**
 - Serien- und Film-Empfehlungen (TMDB), persönlich mit dem Serien-Watchlist-Konto
 - **Watchlist-Sync:** ab 90 % gesehen wird die Folge im Watchlist-Konto eingetragen (Status „watching“, nach der letzten Folge „done“); offline wird nachgetragen
+
+**Design (V2)**
+- Standard-Design **„Nebula“**: dunkel, Akzentverlauf (Violett → Cyan), stark abgerundet, Glas bei Menüs/Dialogen/Player-Buttons, leuchtende Fortschrittsleiste; Akzentfarbe wählbar (Nebula, Koralle, Smaragd, Ozean, Rosa, Gold, Weiß). Alle Werte als CSS-Variablen in `nebula.css` (`--accent-1`, `--accent-2`, `--radius`, `--blur` …)
+- **Startseiten-Leiste (Karussell):** große Titel-Leiste mit Hintergrundbild, Logo/Titel, Jahr, Bewertung, Genres, Beschreibung, „Jetzt ansehen“ / „Mehr Infos“; wechselt alle 8 s (pausiert bei Maus/Fokus), Wischen, Pfeile, Punkte. Quelle: Mischung (Top-Titel + zufällig aus dem eigenen Katalog), Top-Titel, Zufällig oder Favoriten; Filter nach Kategorie, Genre, Jahr. Zahnrad: Einstellungen pro Gerät, „Für alle Geräte übernehmen“ (Konto) und Sperre (freigeben unter Einstellungen → Allgemein). Trailer optional, nur im Browser
+- Menüpunkte (Serien, Filme, Sport, Live-TV) unter Einstellungen → Allgemein ausblendbar; Detailseiten zeigen die Besetzung als runde Porträts
 
 **Sonstiges**
 - ProtonVPN-Anbindung (Autostart, „nur mit VPN abspielen“)
