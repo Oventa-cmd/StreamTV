@@ -480,8 +480,7 @@ html.pv .view.active{padding-bottom:75vh;padding-top:var(--pv-pad,0px)}
 /* Staffeln + Folgen */
 .ep-cols{display:grid;grid-template-columns:11rem 1fr;gap:1.6rem;align-items:start}
 .ep-cols.single{grid-template-columns:1fr}
-.ep-nav{position:sticky;top:0;z-index:2;min-width:0}
-.ep-show{display:none}
+.ep-nav{min-width:0}
 .ep-seasons{display:flex;flex-direction:column;gap:.3rem}
 .ep-season{text-align:left;padding:.65rem .9rem;border-radius:var(--r);color:var(--mut);transition:background .2s,color .2s,transform .3s var(--ease)}
 .ep-season b{display:block;font-size:.98rem;font-weight:600}
@@ -939,31 +938,59 @@ html.ios input,html.ios textarea{font-size:max(16px,1rem)}
   .hero p.ov{-webkit-line-clamp:2;margin-bottom:.9rem;font-size:.9rem}
 }
 
-/* Staffeln + Folgen auf Fernseher, Tablet, Handy: Staffeln als Leiste über den Folgen statt eigener Spalte,
-   damit die Folgentitel Platz haben. Die Leiste (Serie · Staffel + Staffel-Pillen) bleibt beim Scrollen oben stehen. */
-@media (max-width:1200px),(max-height:600px) and (min-width:701px){
-  .ep-cols{grid-template-columns:1fr;gap:.9rem}
-  .ep-nav{top:-2.4rem;margin:0 -.6rem;padding:.7rem .6rem .75rem;background:rgb(14,14,16);border-radius:0 0 var(--r-lg) var(--r-lg);
-    box-shadow:0 14px 24px -10px rgba(var(--bgr),.95)}
-  .ep-show{display:block;font-size:.82rem;font-weight:500;color:var(--mut);margin:0 .2rem .5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ep-show b{color:var(--txt);font-weight:600}
-  .ep-seasons{flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:.4rem;padding:.25rem .2rem}
-  .ep-seasons::-webkit-scrollbar{display:none}
-  .ep-season{flex:0 0 auto;padding:.45rem 1rem;border-radius:var(--pill);background:var(--surface);text-align:center}
-  .ep-season b{font-size:.9rem}
-  .ep-season small{font-size:.68rem}
-  .ep-season:focus{transform:scale(1.05)}
-  .ep{scroll-margin-top:7.5rem;scroll-margin-bottom:1rem}
-}
-/* Fernseher (Fire TV / Android TV: 960×540 CSS-Pixel): kleineres Plakat, breitere Folgenzeilen */
+/* Serie beim Anbieter im Streaming-Stil (wie Netflix/Prime/Apple TV): großer Kopf mit Hintergrundbild,
+   darunter Staffel-Reiter und die Folgen als waagrechte Reihe (Bild, Titel, Kurzbeschreibung). */
+.sheet.iptv .dt{grid-template-columns:1fr}
+.sheet.iptv .dt-poster{display:none}
+.ip-bd{position:absolute;top:-2.4rem;right:calc(var(--pad) * -1);width:min(72%,62rem);aspect-ratio:16/9;background-size:cover;background-position:center top;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to left,#000 45%,transparent),linear-gradient(to top,transparent,#000 40%);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to left,#000 45%,transparent),linear-gradient(to top,transparent,#000 40%);mask-composite:intersect;opacity:.85}
+.sheet.iptv .dt{position:relative}
+.sheet.iptv .ip-head{max-width:36rem;min-height:15rem;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:1.1rem;position:relative}
+.sheet.iptv .ip-head .ep-ov{-webkit-line-clamp:3}
+.ep-cols,.ep-cols.single{grid-template-columns:1fr;gap:.6rem}
+.ep-seasons{flex-direction:row;gap:1.5rem;overflow-x:auto;scrollbar-width:none;padding:.2rem .1rem 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.ep-seasons::-webkit-scrollbar{display:none}
+.ep-season{flex:0 0 auto;position:relative;background:none;border-radius:var(--pill);padding:.45rem 0 .6rem;color:var(--mut);transition:color .2s,background .2s}
+.ep-season b{font-size:.98rem}
+.ep-season small,.ep-season.active b::before{display:none}
+.ep-season.active{color:var(--txt);background:none}
+.ep-season.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:#fff}
+.ep-season:focus{color:var(--ink);background:#fff;padding:.45rem .9rem .6rem;margin:0 -.9rem;transform:none}
+.ep-season:focus::after{display:none}
+.ep-list{flex-direction:row;gap:1.1rem;overflow-x:auto;scrollbar-width:none;padding:1rem 1rem 1.4rem;margin:0 -1rem;scroll-padding:0 1rem}
+.ep-list::-webkit-scrollbar{display:none}
+.ep{flex:0 0 16rem;flex-direction:column;align-items:stretch;gap:.65rem;padding:0;background:none;border-radius:0;transition:none}
+.ep:hover{background:none}
+.ep-thumb{width:100%;transition:transform .2s var(--ease),box-shadow .2s}
+.ep:is(:focus,:hover){background:none;color:var(--txt);transform:none}
+.ep:hover .ep-thumb{box-shadow:0 0 0 2px rgba(255,255,255,.4)}
+.ep:focus .ep-thumb{transform:scale(1.04);box-shadow:0 0 0 3px #fff,0 14px 30px rgba(0,0,0,.6)}
+.ep-txt{padding:0 .1rem;gap:.22rem}
+.ep-top b{font-size:.95rem}
+.ep-dur{font-size:.76rem}
+.ep-plot{font-size:.8rem;-webkit-line-clamp:2}
+.ep:focus :is(.ep-dur,.ep-plot){color:var(--mut)}
+.ep:focus .ep-st.ok{color:var(--ok)}
+.ep:focus .ep-st.go{color:rgb(var(--accent))}
+.ep.skel{flex-basis:16rem}
+.ep.skel .ep-txt{height:2.6rem}
+/* Fernseher (960×540 CSS-Pixel): Kopf kompakter, damit Reiter und Folgen auf einen Blick sichtbar sind */
 @media (max-height:600px) and (min-width:701px){
-  .sheet.iptv .dt{grid-template-columns:9rem 1fr;gap:1.6rem}
-  .sheet.iptv .inner{padding-top:1.6rem}
-  .ep-nav{top:-1.6rem}
-  .ep-thumb{width:11rem}
-  .ep{gap:1rem;padding:.45rem}
-  .ep-plot{font-size:.8rem}
-  .ep:focus{transform:none;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+  .sheet.iptv .inner{padding-top:1.4rem}
+  .sheet.iptv .ip-head{min-height:0;margin-bottom:.8rem}
+  .sheet.iptv .ip-head .ep-ov{-webkit-line-clamp:2;font-size:.88rem;margin-bottom:.9rem}
+  .sheet.iptv .ep-logo{max-height:4.6rem;margin:.3rem 0 .6rem}
+  .ep{flex-basis:14.5rem}
+}
+/* Handy: Folgen untereinander (Bild links, Text rechts), Reiter bleiben */
+@media (max-width:700px){
+  .sheet.iptv .ip-head{min-height:0}
+  .ip-bd{width:100%}
+  .ep-list{flex-direction:column;overflow:visible;gap:.5rem;padding:.8rem 0;margin:0}
+  .ep{flex:0 0 auto;flex-direction:row;align-items:center;gap:.8rem}
+  .ep-thumb{width:8.5rem}
+  .ep:focus .ep-thumb{transform:none}
 }
 
 /* ================= 19. Tempo & Barrierefreiheit ================= */

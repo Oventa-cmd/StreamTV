@@ -1112,8 +1112,8 @@ function renderIptv(focusResume) {
       // Staffeln links, Folgen rechts
       const season = ip.info.seasons.find(s => s.num === ip.season) || ip.info.seasons[0];
       loadSeasonTm(season.num);
-      // Kopf über den Folgen (TV/schmal: bleibt beim Scrollen oben stehen): Serie · Staffel + Staffel-Pillen
-      const col = ip.info.seasons.length > 1 ? `<div class="ep-nav"><div class="ep-show"><b>${esc(p.title)}</b>${season.num ? ' · Staffel ' + season.num : ''}</div><div class="ep-seasons">${ip.info.seasons.map(s => {
+      // Staffel-Reiter über der waagrechten Folgenreihe
+      const col = ip.info.seasons.length > 1 ? `<div class="ep-nav"><div class="ep-seasons">${ip.info.seasons.map(s => {
         const seen = s.eps.filter(epDone).length;
         return `<button class="ep-season focusable ${s.num === season.num ? 'active' : ''}" data-ipk="s${s.num}" data-ip="season" data-s="${s.num}">
           <b>${s.num ? 'Staffel ' + s.num : 'Extras'}</b><small>${s.eps.length} Folgen${seen ? ` · ${seen} gesehen` : ''}</small></button>`;
@@ -1157,7 +1157,8 @@ function renderIptv(focusResume) {
   // Plakat: TMDB, sonst das Cover vom Anbieter
   const hit = ip.sel || ip.hits[0];
   const poster = (d && d.poster_path ? `${TM.IMG}w500${d.poster_path}` : p.poster ? `${TM.IMG}w500${p.poster}` : '') || (hit && hit.it.cover) || '';
-  box.innerHTML = `<div class="dt"><div class="dt-poster"><span class="ini">${esc(initials(p.title))}</span>${poster ? `<img src="${esc(poster)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div><div class="dt-main">
+  const bdp = d && d.backdrop_path;   // Hintergrundbild oben rechts (Streaming-Stil)
+  box.innerHTML = `<div class="dt">${bdp ? `<div class="ip-bd" style="background-image:url('${TM.IMG}w1280${bdp}')"></div>` : ''}<div class="dt-poster"><span class="ini">${esc(initials(p.title))}</span>${poster ? `<img src="${esc(poster)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div><div class="dt-main">
     <div class="ip-head">
       <div class="eyebrow">${film ? 'Film' : 'Serie'} · bei deinem Anbieter${wlTag}</div>
       ${logo ? `<img class="ep-logo" src="${TM.IMG}w500${logo}" alt="">` : `<h1>${esc(p.title)}</h1>`}
@@ -3588,6 +3589,8 @@ function navigate(dir) {
     const band = pool.filter(x => x.main <= nearest + 24);
     band.sort((x, y) => x.gap - y.gap || x.align - y.align);
     best = band[0].el;
+    // Von den Buttons in die Staffel-Reiter → immer die aktive Staffel
+    if (best.closest('.ep-seasons') && !cur.closest('.ep-seasons, .ep-list')) best = $('#sheet .ep-season.active') || best;
   }
   if (!best) return;
   if (best.closest('.tabbar') && !cur.closest('.tabbar')) best = $('.tabbar button.active') || best;
@@ -3599,9 +3602,10 @@ function navigate(dir) {
     const box = best.closest('.inner');
     if (dir === 'ArrowUp' && box && box.scrollHeight > box.clientHeight) {
       const bt = best.getBoundingClientRect().top;
-      if (!all.some(el => el !== best && el.getBoundingClientRect().top < bt - 4)) { box.scrollTo({ top: 0, behavior: scrollMode() }); scrollInRow(best); return; }
+      if (!all.some(el => el !== best && el.getBoundingClientRect().top < bt - 4)) { sheetScrollTo(box, 0); scrollInRow(best); return; }
     }
-    best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: scrollMode() });
+    scrollInRow(best);
+    if (box) sheetScrollToEl(box, best); else best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: scrollMode() });
     return;
   }
   // In die Kopfzeile oder in die oberste Zeile der Seite → immer ganz nach oben
@@ -3638,7 +3642,7 @@ function pageScrollTo(y) {
 const pageY = () => Date.now() - navYAt < 700 ? navY : window.scrollY;
 /** Waagrecht in Reihe/Chips scrollen, mit Rand für Zoom und Schatten. */
 function scrollInRow(el) {
-  const row = el.closest('.rail, .chips');
+  const row = el.closest('.rail, .chips, .ep-list, .ep-seasons');
   if (!row || row.scrollWidth <= row.clientWidth + 1) return;
   const rr = row.getBoundingClientRect(), er = el.getBoundingClientRect();
   const pad = Math.max(32, rr.width * 0.045);
@@ -3650,6 +3654,22 @@ function scrollInRow(el) {
   x = Math.max(0, Math.min(row.scrollWidth - row.clientWidth, Math.round(x)));
   row._navX = x; row._navAt = Date.now();
   if (Math.abs(x - now) >= 1) row.scrollTo({ left: x, behavior: scrollMode() });
+}
+/** Detailansicht senkrecht scrollen – wie pageScrollTo vom Ziel des laufenden Scrollvorgangs aus gerechnet,
+    damit sich bei schnellem Drücken keine weichen Scrollvorgänge gegenseitig abbrechen (Bild wackelte). */
+function sheetScrollTo(box, y) {
+  y = Math.round(Math.max(0, Math.min(box.scrollHeight - box.clientHeight, y)));
+  box._navY = y; box._navAt = Date.now();
+  if (Math.abs(box.scrollTop - y) >= 1) box.scrollTo({ top: y, behavior: scrollMode() });
+}
+function sheetScrollToEl(box, el) {
+  const br = box.getBoundingClientRect(), er = el.getBoundingClientRect();
+  const now = box.scrollTop, base = box._navAt && Date.now() - box._navAt < 700 ? box._navY : now;
+  const top = now + er.top - br.top, bot = now + er.bottom - br.top, pad = 24;
+  let y = base;
+  if (top - y < pad) y = top - pad;
+  else if (bot - y > box.clientHeight - pad) y = bot - box.clientHeight + pad;
+  if (y !== base) sheetScrollTo(box, y);
 }
 function scrollToFocus(el) {
   scrollInRow(el);
