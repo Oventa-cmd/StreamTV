@@ -14,6 +14,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
 <meta name="referrer" content="no-referrer" />
 <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="collections.css" />
 <script src="vault.js"></script>
 <script src="profile.js"></script>
 <script src="icons.js"></script>
@@ -55,9 +56,14 @@
       <div class="hero-dots" id="heroDots"></div>
     </div>
     <div class="hero-cfg pad hidden" id="heroCfg"></div>
+    <div id="homeBrands"></div>
     <div id="homeTop"></div>
+    <div id="homeColl"></div>
     <div id="homeRecs"></div>
   </section>
+
+  <!-- ================= Collection (Filmreihe, Studio, eigene) ================= -->
+  <section class="view" id="view-coll"><div id="collBody"></div></section>
 
   <!-- ================= Live-TV ================= -->
   <section class="view" id="view-live">
@@ -245,6 +251,11 @@
       </div>
       <p class="group-foot">Blendet unerwünschte Kategorien (z. B. fremdsprachige) in Live-TV, Serien, Filmen und der Suche aus. Favoriten bleiben sichtbar.</p>
 
+      <!-- Collections -->
+      <div class="group-title">Collections</div>
+      <div class="group" id="colGroup"></div>
+      <p class="group-foot">Filmreihen und Studios werden automatisch aus deinem Katalog zusammengestellt (TMDB, einmal pro Woche aufgefrischt). Eigene Collections sammeln alle Filme und Serien, deren Titel einen der Suchbegriffe enthält.</p>
+
       <!-- Allgemein -->
       <div class="group-title">Allgemein</div>
       <div class="group">
@@ -362,5 +373,6 @@
 <script src="sport.js"></script>
 <script src="hero.js"></script>
 <script src="app.js"></script>
+<script src="collections.js"></script>
 </body>
 </html>
