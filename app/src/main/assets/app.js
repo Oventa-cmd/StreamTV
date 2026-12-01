@@ -292,13 +292,75 @@ function resumeTileHTML(v) {
   // Titel + Folge unter der Karte (Serie / „S2:E3 - Folgenname“), Bild randlos
   const sub = m.movie ? (left && !v.next ? `noch ${left} Min.` : 'Film')
     : `S${m.season}:E${m.num}` + (m.title ? ` - ${m.title}` : '');
+  // Querformat bevorzugen: gemerktes TMDB-Bild → Folgenbild des Anbieters → Serien-Poster (Hochformat → unscharfer Hintergrund)
+  const img = RIMG.get(m) || m.eimg || m.img;
   return `<div class="tile show cont focusable" tabindex="0" data-resume="${esc(v.id)}">
-    <div class="art">${m.img ? `<img class="bd" src="${esc(m.img)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="ini">${esc(initials(m.show))}</span>`}
+    <div class="art">${img ? `<img class="bd" src="${esc(img)}" alt="" loading="lazy" onload="resImgFit(this)" onerror="resImgErr(this)">` : `<span class="ini">${esc(initials(m.show))}</span>`}
       ${pct ? `<span class="pbar"><i style="width:${pct.toFixed(1)}%"></i></span>` : ''}</div>
     <div class="caption">${esc(m.show) || '&nbsp;'}</div>
     <div class="sub">${esc(sub)}</div>
   </div>`;
 }
+/** Hochformat-Bild in der 16:9-Karte: ganz zeigen, dahinter dasselbe Bild unscharf als Füllung. */
+function resImgFit(img) {
+  const art = img.parentElement, tall = img.naturalWidth > 0 && img.naturalWidth / img.naturalHeight < 1.3;
+  art.classList.toggle('tall', tall);
+  let bg = art.querySelector('img.blur');
+  if (tall) {
+    if (!bg) { bg = document.createElement('img'); bg.className = 'blur'; bg.alt = ''; art.prepend(bg); }
+    bg.src = img.src;
+  } else if (bg) bg.hidden = true;
+}
+/** Folgenbild kaputt → Serien-Poster versuchen, sonst Bild ausblenden. */
+function resImgErr(img) {
+  const t = img.closest('[data-resume]'), v = t && VP.entry(t.dataset.resume), m = v && v.m;
+  if (m && m.img && img.getAttribute('src') !== m.img) { img.src = m.img; return; }
+  img.hidden = true;
+}
+/** Querformat-Bilder (TMDB: Folgen-Still bzw. Film-Backdrop) für „Weiterschauen“, gemerkt pro Folge. */
+const RIMG = {
+  STORE: 'streamtv.resimg', c: null,
+  all() { if (!this.c) { try { this.c = JSON.parse(localStorage.getItem(this.STORE) || '{}'); } catch (e) { this.c = {}; } } return this.c; },
+  key(m) { return m.tmdb ? m.tmdb + (m.movie ? '' : `:${m.season}:${m.num}`) : ''; },
+  get(m) { const k = this.key(m); return k ? this.all()[k] || '' : ''; },
+  put(m, url) {
+    const c = this.all();
+    c[this.key(m)] = url;
+    const ks = Object.keys(c);
+    if (ks.length > 200) ks.slice(0, ks.length - 200).forEach(x => { delete c[x]; });
+    try { localStorage.setItem(this.STORE, JSON.stringify(c)); } catch (e) {}
+  },
+  async find(m) {
+    const [type, id] = String(m.tmdb).split(':');
+    if (!id || !TM.key()) return null;
+    if (type === 'tv' && !m.movie) {
+      try { const e = (await TM.season(id, m.season))[m.num]; if (e && e.still) return TM.IMG + 'w780' + e.still; } catch (e) { return null; }
+    }
+    try { const d = await TM.details(type, Number(id)); return d.backdrop_path ? TM.IMG + 'w780' + d.backdrop_path : ''; } catch (e) { return null; }
+  },
+  /** Nach dem Rendern: fehlende Querformat-Bilder nachladen und in der Karte tauschen. */
+  upgrade() {
+    for (const t of $$('[data-resume]')) {
+      const v = VP.entry(t.dataset.resume), m = v && v.m;
+      if (!m || !this.key(m) || this.key(m) in this.all()) continue;
+      this.find(m).then(url => {
+        if (url === null) return;          // kein Schlüssel / Netzfehler → später nochmal
+        this.put(m, url);
+        if (!url || !t.isConnected) return;
+        const a = t.querySelector('.art');
+        let img = a.querySelector('img.bd');
+        if (!img) {
+          const ini = a.querySelector('.ini'); if (ini) ini.style.display = 'none';
+          img = document.createElement('img'); img.className = 'bd'; img.alt = '';
+          img.onload = () => resImgFit(img); img.onerror = () => resImgErr(img);
+          a.prepend(img);
+        }
+        img.hidden = false;
+        img.src = url;
+      });
+    }
+  }
+};
 function continueRail() {
   const list = VP.continueList();
   return list.length ? railHTML('Weiterschauen', list.map(resumeTileHTML).join('')) : '';
@@ -319,6 +381,7 @@ const FAV_CAT = 'Favoriten';
 /** Start: nur Ausschnitte – Weiterschauen, Lieblingssender, Zuletzt gesehen, ein paar Empfehlungen. */
 function renderHome() {
   $('#homeTop').innerHTML = continueRail() + channelRail('Lieblingssender', favList(), FAV_CAT);
+  RIMG.upgrade();
   if (VP.needNext().length && !nextBusy) setTimeout(fillNext, 300);
   EPG.scan();
   if (!heroItems.length) renderHero();
@@ -2230,7 +2293,7 @@ function saveVodPos(asDone) {
   if (!vod || !video.duration || !isFinite(video.duration) || (video.currentTime < 5 && !asDone)) return;
   const e = vod.ep, c = vod.ctx;
   VP.set(e.id, asDone ? video.duration : video.currentTime, video.duration, c ? {
-    show: (c && c.name) || vod.show, movie: !!e.movie, season: e.season, num: e.num, title: e.title, url: e.url, img: c.img || '', acc: c.acc, sid: c.sid, src: c.src || '', tmdb: c.tmdb || '',
+    show: (c && c.name) || vod.show, movie: !!e.movie, season: e.season, num: e.num, title: e.title, url: e.url, img: c.img || '', eimg: e.img || '', acc: c.acc, sid: c.sid, src: c.src || '', tmdb: c.tmdb || '',
     next: e.movie ? null : nextOf(vod.list[vod.idx + 1])
   } : null);
 }
@@ -2240,7 +2303,7 @@ function markVodDone(v) {
   const e = v.ep, c = v.ctx, old = VP.get(e.id);
   const d = e.dur || (old && old.dur) || (e.movie ? 7200 : 2700);
   VP.set(e.id, d, d, c ? {
-    show: c.name || v.show, movie: !!e.movie, season: e.season, num: e.num, title: e.title, url: e.url, img: c.img || '', acc: c.acc, sid: c.sid, src: c.src || '', tmdb: c.tmdb || '',
+    show: c.name || v.show, movie: !!e.movie, season: e.season, num: e.num, title: e.title, url: e.url, img: c.img || '', eimg: e.img || '', acc: c.acc, sid: c.sid, src: c.src || '', tmdb: c.tmdb || '',
     next: e.movie ? null : nextOf(v.list[v.idx + 1])
   } : null);
   v.doneMark = true;
@@ -2256,7 +2319,7 @@ window.extDone = next => {
   else if (next) { toast('✓ Gesehen – lade nächste Folge …'); playNextOrClose(v, true); }
   else { toast('✓ Als gesehen markiert'); closePlayer(); }
 };
-const nextOf = n => n ? { id: n.id, season: n.season, num: n.num, title: n.title, url: n.url, dur: n.dur || 0 } : null;
+const nextOf = n => n ? { id: n.id, season: n.season, num: n.num, title: n.title, url: n.url, dur: n.dur || 0, img: n.img || '' } : null;
 /** Ältere Einträge: nächste Folge beim Anbieter nachschlagen (im Hintergrund). */
 let nextBusy = false;
 async function fillNext() {
