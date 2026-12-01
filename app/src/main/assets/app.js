@@ -460,7 +460,7 @@ function wlRowHTML(type) {
   if (!all.length) return '';
   const list = all.filter(p => { const m = availMode(p.type); return m === 'all' || (m === 'filter' && XS.has(p)); });
   if (!list.length) return all.some(p => availMode(p.type) === 'wait') ? railHTML('Meine Watchlist', skeletons(8)) : '';
-  return railHTML('Meine Watchlist', list.map(p => showTileHTML(p)).join(''), 'OK gedrückt halten zum Verschieben').replace('<section>', `<section class="wl-row" data-wltype="${type || ''}">`);
+  return railHTML('Meine Watchlist', list.map(p => showTileHTML(p)).join('')).replace('<section>', `<section class="wl-row" data-wltype="${type || ''}">`);
 }
 /* ---------- Watchlist sortieren: OK halten → ◀▶ verschieben → OK speichern ---------- */
 const WLM = { on: false, el: null };
@@ -1927,6 +1927,7 @@ function show(view, fromTab) {
   if (TABP.t) { clearTimeout(TABP.t); TABP.t = null; TABP.view = null; }
   if (view === 'discover') view = 'series';                  // alte Links (Launcher)
   if (view === 'favorites') { view = 'live'; if (favList().length) { state.cat = FAV_CAT; renderLive(); } }
+  if (HB.cfgOpen && view !== 'home') closeHeroCfg(false, true);   // Leisten-Einstellungen nur auf der Startseite
   state.view = view;
   const build = () => {
     if (state.view !== view) return;   // inzwischen weitergeblättert
@@ -2283,8 +2284,6 @@ function setVod(v) {
   $('#pProg').classList.toggle('hidden', !v);
   if (v) $('#pEpg').classList.add('hidden');
   $('#pFav').classList.toggle('hidden', !!v);
-  $('#pSub').textContent = v ? '' 
-    : '◀▶ Leiste · OK auswählen · ▲▼ Sender · Zurück';
 }
 /** ctx = Herkunft für „Weiterschauen“: { acc, sid, img, src } */
 function openVod(list, idx, show, ctx) {
@@ -3099,8 +3098,7 @@ function renderClist() {
     </div>`;
   }
   $('#pList').innerHTML = `<div class="cl-head"><span class="eyebrow">${esc(cl.group)}</span><span class="cl-pos">${n ? cl.sel + 1 : 0} / ${n}</span></div>
-    ${a > 0 ? '<div class="cl-more">▲</div>' : ''}<div class="cl-rows">${rows}</div>${b < n ? '<div class="cl-more">▼</div>' : ''}
-    <div class="cl-hint">▲▼ wählen · OK umschalten · ◀ schließen</div>`;
+    ${a > 0 ? '<div class="cl-more">▲</div>' : ''}<div class="cl-rows">${rows}</div>${b < n ? '<div class="cl-more">▼</div>' : ''}`;
 }
 function clistMove(d) {
   const n = cl.ids.length;
@@ -3577,6 +3575,10 @@ function navigate(dir) {
     }
     cands.push({ el, main: Math.max(main, 0), gap, align });
   }
+  // ◀▶ in einer Reihe (Kacheln, Kategorie-Chips) bleibt in dieser Reihe: am Ende passiert nichts,
+  // statt schräg in eine andere Reihe oder in die Kopfzeile zu springen
+  const line = !vert && cur.closest('.rail, .chips');
+  if (line) { for (let i = cands.length - 1; i >= 0; i--) if (!line.contains(cands[i].el)) cands.splice(i, 1); }
   // 1. nur die direkt angrenzende Zeile/Spalte  2. darin das am besten passende Element
   let best = null;
   if (cands.length) {
@@ -3589,6 +3591,7 @@ function navigate(dir) {
   }
   if (!best) return;
   if (best.closest('.tabbar') && !cur.closest('.tabbar')) best = $('.tabbar button.active') || best;
+  if (best.closest('#heroContent') && !cur.closest('#heroContent')) best = $('#heroContent .focusable') || best;   // Leiste immer beim ersten Button betreten
   if (best.closest('.ep-seasons') && cur.closest('.ep-list')) best = $('#sheet .ep-season.active') || best;
   best.focus({ preventScroll: true });
   if (sheetOpen) {
@@ -3603,7 +3606,11 @@ function navigate(dir) {
   }
   // In die Kopfzeile oder in die oberste Zeile der Seite → immer ganz nach oben
   if (best.closest('header')) { pageScrollTo(0); return; }
-  if (PV.on && pvEligible(best)) { scrollToFocus(best); return; }
+  if (PV.on && pvEligible(best)) {
+    // Hoch: ohne Gleiten springen – die Reihe käme sonst von oben durch Titel und großes Bild gerutscht
+    if (dir === 'ArrowUp') navFast = true;
+    scrollToFocus(best); return;
+  }
   if (dir === 'ArrowUp') {
     const bt = best.getBoundingClientRect().top;
     if (!all.some(el => el !== best && !el.closest('header') && el.getBoundingClientRect().top < bt - 4)) { scrollInRow(best); pageScrollTo(0); return; }
@@ -3766,7 +3773,6 @@ document.addEventListener('click', e => {
   const ls = t.closest('[data-livesearch]');
   if (ls) { liveSearch(ls.dataset.livesearch); return; }
   if (t.closest('#heroCfg') && heroCfgClick(t)) return;
-  if (t.closest('#heroGear')) { openHeroCfg(); return; }
   if (t.closest('#heroPrev')) { heroFlip(-1); return; }
   if (t.closest('#heroNext')) { heroFlip(1); return; }
   const hd = t.closest('[data-hdot]');
