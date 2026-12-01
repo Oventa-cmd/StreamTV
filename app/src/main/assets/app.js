@@ -289,16 +289,19 @@ function showTileHTML(p, rank) {
 function resumeTileHTML(v) {
   const m = v.m, pct = v.dur && !v.next ? Math.min(100, v.pos / v.dur * 100) : 0;
   const left = v.dur ? Math.max(1, Math.round((v.dur - v.pos) / 60)) : 0;
+  // Titel + Folge unter der Karte (Serie / „S2:E3 - Folgenname“), Bild randlos
+  const sub = m.movie ? (left && !v.next ? `noch ${left} Min.` : 'Film')
+    : `S${m.season}:E${m.num}` + (m.title ? ` - ${m.title}` : '');
   return `<div class="tile show cont focusable" tabindex="0" data-resume="${esc(v.id)}">
     <div class="art">${m.img ? `<img class="bd" src="${esc(m.img)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="ini">${esc(initials(m.show))}</span>`}
-      <div class="shade"></div><span class="ep-badge">${m.movie ? 'Film' : `S${esc(m.season)} E${esc(m.num)}`}</span>
-      <div class="t">${esc(m.show)}</div><span class="pbar"><i style="width:${pct.toFixed(1)}%"></i></span></div>
-    <div class="caption">${esc([v.next ? 'Als Nächstes' : '', m.movie ? '' : m.title, left && !v.next ? `noch ${left} Min.` : ''].filter(Boolean).join(' · ')) || '&nbsp;'}</div>
+      ${pct ? `<span class="pbar"><i style="width:${pct.toFixed(1)}%"></i></span>` : ''}</div>
+    <div class="caption">${esc(m.show) || '&nbsp;'}</div>
+    <div class="sub">${esc(sub)}</div>
   </div>`;
 }
 function continueRail() {
   const list = VP.continueList();
-  return list.length ? railHTML('Weiterschauen', list.map(resumeTileHTML).join(''), 'OK gedrückt halten zum Entfernen') : '';
+  return list.length ? railHTML('Weiterschauen', list.map(resumeTileHTML).join('')) : '';
 }
 const skeletons = (n, wide) => Array.from({ length: n }, () => `<div class="tile ${wide ? 'ev' : 'show poster'} skeleton"><div class="art"></div><div class="caption">&nbsp;</div></div>`).join('');
 function railHTML(title, inner, count) {

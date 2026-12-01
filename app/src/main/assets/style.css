@@ -359,7 +359,17 @@ input[data-locked]:focus::placeholder{color:rgba(255,255,255,.75)}
 .tile.show .rank{position:absolute;left:.5rem;top:.1rem;font-size:3rem;font-weight:800;letter-spacing:-.06em;color:#fff;opacity:.95;
   text-shadow:0 4px 18px rgba(0,0,0,.6);-webkit-text-stroke:1px rgba(0,0,0,.2)}
 .tile.cont .ini{color:rgba(255,255,255,.2)}
-.tile.cont .t{bottom:1.05rem}
+/* Weiterschauen: Apple-TV-artig – randloses Bild, beim Fokus größer mit weißem Rand + Glow, Text darunter */
+.tile.cont{text-align:center}
+.tile.cont .art{box-shadow:0 8px 22px rgba(0,0,0,.45);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.tile.cont .art::before{display:none}
+.tile.cont:is(:hover,:focus) .art{transform:scale(1.08);box-shadow:0 0 0 3px #fff,0 0 16px rgba(255,255,255,.2),0 18px 36px rgba(0,0,0,.6)}
+.tile.cont .caption,.tile.cont .sub{position:relative;z-index:1}
+.tile.cont .caption{margin-top:.85rem;font-weight:700;font-size:.82rem;color:#fff}
+.tile.cont .sub{font-size:.72rem;color:var(--mut)}
+.tile.cont:not(:hover):not(:focus) .caption{color:var(--txt)}
+.tile.cont .pbar{left:0;right:0;bottom:0;height:.22rem;border-radius:0;background:rgba(255,255,255,.22)}
+.tile.cont .pbar i{border-radius:0 1rem 1rem 0}
 .tile .ep-badge{position:absolute;left:.55rem;top:.55rem;padding:.15rem .5rem;border-radius:.45rem;font-size:.68rem;font-weight:700;letter-spacing:.03em;background:rgba(0,0,0,.6)}
 /* Fortschritt: dünne weiße Linie im Bild (Abyss) */
 .tile .pbar{position:absolute;left:.75rem;right:.75rem;bottom:.6rem;height:.2rem;border-radius:1rem;background:rgba(255,255,255,.28);overflow:hidden}
