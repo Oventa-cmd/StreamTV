@@ -214,17 +214,19 @@ function applyHeroLayout() {
   h.dataset.h = f.height;
   h.classList.toggle('off', !f.on);
   for (const [k] of HB.SHOW) h.classList.toggle('no-' + k, !f.show[k]);
-  $('#heroGear').classList.toggle('hidden', HB.locked());
 }
-/** Billboard per Fernbedienung/Pfeil/Wischen weiterblättern; Fokus bleibt auf dem gleichen Button. */
+/** Billboard per Fernbedienung/Pfeil/Wischen weiterblättern.
+    Fernbedienung: Die Buttons aller Titel wirken wie eine lange Reihe – ▶ am letzten Button landet auf dem ersten
+    des nächsten Titels, ◀ am ersten auf dem letzten des vorigen (einmal ◀ macht ein ▶ genau rückgängig). */
 function heroFlip(step, from) {
   if (heroItems.length < 2) return;
   heroFlipAt = Date.now();
-  const which = from && from.dataset && from.dataset.hplay ? 'hplay' : from && from.dataset && from.dataset.hmore ? 'hmore' : null;
+  const kbd = from && from.closest && from.closest('#heroContent');
   heroIdx = (heroIdx + step + heroItems.length) % heroItems.length;
   renderHero();
   heroRestart();
-  const b = which && $(`#heroContent [data-${which}]`);
+  if (!kbd) return;
+  const btns = $$('#heroContent .focusable'), b = step > 0 ? btns[0] : btns[btns.length - 1];
   if (b) b.focus({ preventScroll: true });
 }
 function heroGo(i) { if (i === heroIdx || !heroItems[i]) return; heroIdx = i; renderHero(); heroRestart(); }
@@ -314,8 +316,7 @@ function heroCfgHTML() {
       <button class="btn small focusable" type="button" data-hcfg-act="lock">${lk ? 'Gesperrt' : 'Für alle übernehmen & sperren'}</button>
       <button class="btn small focusable" type="button" data-hcfg-act="reset">Zurücksetzen</button>
       <button class="btn primary small focusable" type="button" data-hcfg-act="close">Fertig</button>
-    </div>
-    <p class="hint">Änderungen gelten sofort und werden in diesem Browser bzw. auf diesem Gerät gespeichert. Gesperrt lässt sich die Leiste nur unter Einstellungen → Allgemein wieder freigeben.</p>`;
+    </div>`;
 }
 function openHeroCfg() {
   if (HB.locked()) { toast('Die Startseiten-Leiste ist gesperrt (Einstellungen → Allgemein)'); return; }
@@ -329,14 +330,16 @@ function openHeroCfg() {
   if (first) first.focus({ preventScroll: true });
   p.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
-function closeHeroCfg(fromPop) {
+function closeHeroCfg(fromPop, quiet) {
   if (!HB.cfgOpen) return;
   HB.cfgOpen = false;
   $('#heroCfg').classList.add('hidden');
   if (!fromPop) popOverlay('herocfg');
-  const g = $('#heroGear');
-  if (g && !g.classList.contains('hidden')) g.focus({ preventScroll: true });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (quiet) return;
+  // zurück zu Einstellungen → Startseiten-Leiste (dort wird sie geöffnet)
+  show('settings');
+  const b = $('#heroSetOpen');
+  if (b && !b.classList.contains('hidden')) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' }); }
 }
 function heroCfgChanged(focusSel) {
   setupHero();
