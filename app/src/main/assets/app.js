@@ -1112,11 +1112,12 @@ function renderIptv(focusResume) {
       // Staffeln links, Folgen rechts
       const season = ip.info.seasons.find(s => s.num === ip.season) || ip.info.seasons[0];
       loadSeasonTm(season.num);
-      const col = ip.info.seasons.length > 1 ? `<div class="ep-seasons">${ip.info.seasons.map(s => {
+      // Kopf über den Folgen (TV/schmal: bleibt beim Scrollen oben stehen): Serie · Staffel + Staffel-Pillen
+      const col = ip.info.seasons.length > 1 ? `<div class="ep-nav"><div class="ep-show"><b>${esc(p.title)}</b>${season.num ? ' · Staffel ' + season.num : ''}</div><div class="ep-seasons">${ip.info.seasons.map(s => {
         const seen = s.eps.filter(epDone).length;
         return `<button class="ep-season focusable ${s.num === season.num ? 'active' : ''}" data-ipk="s${s.num}" data-ip="season" data-s="${s.num}">
           <b>${s.num ? 'Staffel ' + s.num : 'Extras'}</b><small>${s.eps.length} Folgen${seen ? ` · ${seen} gesehen` : ''}</small></button>`;
-      }).join('')}</div>` : '';
+      }).join('')}</div></div>` : '';
       const rows = season.eps.map((e, i) => {
         const v = VP.get(e.id), done = epDone(e), x = epView(e);
         const dur = e.dur || (v && v.dur) || 0, pct = v && v.dur ? Math.min(100, v.pos / v.dur * 100) : 0;
@@ -1166,6 +1167,8 @@ function renderIptv(focusResume) {
       ${ip.status === 'show' ? castHTML(d) : ''}
     </div>
     <div class="ip-body">${body}</div></div></div>`;
+  const sb = box.querySelector('.ep-seasons'), sa = sb && sb.querySelector('.ep-season.active');   // Staffel-Leiste: aktive Staffel sichtbar
+  if (sa && sb.scrollWidth > sb.clientWidth) sb.scrollLeft = sa.offsetLeft - (sb.clientWidth - sa.offsetWidth) / 2;
   if (ip.status === 'show' && !ip.d && p.id > 0 && !ip.dBusy && TM.key()) {   // Beschreibung & Logo nachladen
     ip.dBusy = true; const tok = ip.token;
     TM.details(p.type, p.id).then(det => { if (ip && ip.token === tok) { ip.d = det; renderIptv(); } }).catch(() => {});
@@ -3546,6 +3549,14 @@ function navigate(dir) {
     const inRes = all.filter(el => res.contains(el));
     const ahead = inRes.some(el => { const r = el.getBoundingClientRect(); return dir === 'ArrowUp' ? r.bottom <= c.top + 2 : r.top >= c.bottom - 2; });
     if (ahead) pool0 = inRes;
+  }
+  // Folgenliste: ▲▼ bleibt bei den Folgen, solange es in der Richtung noch welche gibt
+  // (die oben stehende Staffel-Leiste liegt sonst manchmal näher als die Folge darüber)
+  const epl = vert && sheetOpen && cur.closest('.ep-list');
+  if (epl) {
+    const inL = all.filter(el => epl.contains(el));
+    const ahead = inL.some(el => { const r = el.getBoundingClientRect(); return dir === 'ArrowUp' ? r.bottom <= c.top + 2 : r.top >= c.bottom - 2; });
+    if (ahead) pool0 = inL;
   }
   const cands = [];
   for (const el of pool0) {
