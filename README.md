@@ -73,6 +73,8 @@ Die Seite ist neutral gehalten (Titel/App-Name „Portal“, neutrales Symbol, `
 
 **MKV im Browser:** Safari kann kein MKV. Die App fragt dann automatisch dieselbe Folge als HLS (`.m3u8`) bzw. MP4 beim Anbieter an; gibt es keine, erscheinen „In VLC öffnen“ / „In Infuse öffnen“ (iPad) bzw. „Link für VLC kopieren“ (Laptop).
 
+**http-Anbieter im Browser (Chrome/Edge):** Die Web-App läuft über https; Streams über http blockiert der Browser („Mixed Content“). Die App versucht deshalb automatisch dieselbe Adresse über https (Port aus `server_info.https_port` des Anbieters) und merkt sich pro Anbieter, welche Variante lief. Bietet der Anbieter kein https: in Chrome Schloss-Symbol → Website-Einstellungen → „Unsichere Inhalte“ → Zulassen, Seite neu laden.
+
 **Grenzen im Browser:** Kein Systemplayer, keine VPN-Steuerung, kein App-Update. Sperrt der Anbieter Browser-Wiedergabe, hilft nur die TV-App.
 
 ## Watchlist-Konto vom PC übertragen

@@ -180,6 +180,7 @@ async function fetchSource(src) {
     // Manche Anbieter sperren die API, liefern aber die M3U-Liste aus
     try { return await xtreamViaM3U(base, u, p, src); } catch (e2) { throw e; }
   }
+  if (window.WEBX) WEBX.noteServer(base, info && info.server_info);   // https-Port für die Browser-Wiedergabe merken
   const ui = info && info.user_info;
   if (!ui || Number(ui.auth) === 0) throw new Error('Anmeldung fehlgeschlagen – Benutzername oder Passwort falsch.');
   if (ui.status && !/^active$/i.test(ui.status)) throw new Error(`Zugang ist „${ui.status}“ – beim Anbieter prüfen.`);
@@ -1945,7 +1946,7 @@ function show(view, fromTab) {
 
 /* ================= Player ================= */
 const video = $('#video');
-let hls = null, tsPlayer = null, engine = null, failCb = null, playToken = 0, startTimer = null;
+let hls = null, tsPlayer = null, engine = null, curUrl = '', failCb = null, playToken = 0, startTimer = null;
 
 /* ---------- Nativer Player (Media3, nur Fire-TV-App) ----------
    Serien/Filme laufen nativ (Dolby-Ton, MKV, alle Spuren). Das <video>-Element bleibt die
@@ -2113,13 +2114,16 @@ function loadStream(url, keep) {
   if (vod && nvOk()) list = ['exo'];
   else if (!vod && nvLiveOk()) list = ['exo', ...list];   // Live-TV: zuerst nativ (großer Puffer)
   else if (keep && RC.eng) list = [RC.eng, ...list.filter(x => x !== RC.eng)];   // zuerst die Engine, die schon lief
+  let tries = list.map(e => [e, url]);   // [Engine, Adresse]
   const next = () => {
     if (token !== playToken) return;
-    const e = list.shift();
+    const t = tries.shift();
     stopStream();
-    if (!e) return streamFailed(url);
+    if (!t) return streamFailed(url);
+    const [e, u] = t;
+    curUrl = u;
     let done = false;
-    startEngine(e, url, () => {
+    startEngine(e, u, () => {
       if (done || token !== playToken) return;
       done = true;
       if (RC.loadPlayed) return reconnect('Verbindung unterbrochen');   // lief schon → neu verbinden statt Engine wechseln
@@ -2127,6 +2131,19 @@ function loadStream(url, keep) {
     });
   };
   if (!keep) setStatus('Lädt …');
+  // Browser auf https-Seite + Anbieter-Stream über http: Chrome blockiert das (Mixed Content) →
+  // zuerst die https-Variante beim Anbieter versuchen, danach die Original-Adresse
+  if (window.WEBX && WEBX.mixed(url)) {
+    WEBX.secure(url).then(s => {
+      if (token !== playToken) return;
+      if (s) {
+        const sec = (enginesFor(s).length ? enginesFor(s) : list).map(e => [e, s]);
+        tries = WEBX.prefersHttp(url) ? tries.concat(sec) : sec.concat(tries);
+      }
+      next();
+    });
+    return;
+  }
   next();
 }
 /** Keine Engine konnte starten. */
@@ -3029,6 +3046,7 @@ video.addEventListener('seeking', () => { RC.lastMove = Date.now(); RC.lastT = -
 video.addEventListener('seeked', () => { RC.lastMove = Date.now(); if (vod && !video.paused && /^(Lädt|Puffern)/.test($('#status').textContent)) setTimeout(() => { if (!video.seeking) setStatus(''); }, 300); });
 video.addEventListener('playing', () => {
   clearTimeout(startTimer); setStatus('');
+  if (!RC.played && window.WEBX) WEBX.worked(RC.url, curUrl);
   RC.played = RC.loadPlayed = true; RC.eng = engine; RC.tries = 0; RC.rounds = 0; RC.dead = false; RC.lastMove = Date.now();
 });
 video.addEventListener('loadedmetadata', () => {   // nach Reconnect an derselben Stelle weiter
