@@ -312,7 +312,7 @@ const VP = {
       const n = v.m.next;
       if (v.m.movie || !n || !n.id || this.done(n.id)) return;
       const e = { id: n.id, pos: 0, dur: n.dur || 0, at: v.at, next: true, src: id,
-        m: Object.assign({}, v.m, { season: n.season, num: n.num, title: n.title, url: n.url, next: undefined }) };
+        m: Object.assign({}, v.m, { season: n.season, num: n.num, title: n.title, url: n.url, eimg: n.img || '', next: undefined }) };
       this.virt[n.id] = e;
       out.push(e);
     });
