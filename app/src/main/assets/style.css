@@ -485,7 +485,9 @@ html.pv .view.active{padding-bottom:75vh;padding-top:var(--pv-pad,0px)}
 /* Staffeln + Folgen */
 .ep-cols{display:grid;grid-template-columns:11rem 1fr;gap:1.6rem;align-items:start}
 .ep-cols.single{grid-template-columns:1fr}
-.ep-seasons{display:flex;flex-direction:column;gap:.3rem;position:sticky;top:0}
+.ep-nav{position:sticky;top:0;z-index:2;min-width:0}
+.ep-show{display:none}
+.ep-seasons{display:flex;flex-direction:column;gap:.3rem}
 .ep-season{text-align:left;padding:.65rem .9rem;border-radius:var(--r);color:var(--mut);transition:background .2s,color .2s,transform .3s var(--ease)}
 .ep-season b{display:block;font-size:.98rem;font-weight:600}
 .ep-season small{display:block;font-size:.74rem;color:var(--mut2);margin-top:.12rem}
@@ -512,7 +514,7 @@ html.pv .view.active{padding-bottom:75vh;padding-top:var(--pv-pad,0px)}
 .ep-bar i{display:block;height:100%;background:#fff}
 .ep-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.3rem;padding-right:.6rem}
 .ep-top{display:flex;align-items:baseline;gap:1rem}
-.ep-top b{flex:1;min-width:0;font-weight:600;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep-top b{flex:1;min-width:0;font-weight:600;font-size:1rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .ep-dur{flex:0 0 auto;color:var(--mut);font-size:.82rem;font-weight:500}
 .ep-plot{color:var(--mut);font-size:.84rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ep:focus .ep-dur,.ep:focus .ep-plot{color:rgba(17,17,19,.66)}
@@ -520,10 +522,6 @@ html.pv .view.active{padding-bottom:75vh;padding-top:var(--pv-pad,0px)}
 .ep-st.go{color:rgb(var(--accent))}.ep-st.ok{color:var(--ok)}
 .ep:focus .ep-st.go,.ep:focus .ep-st.ok{color:var(--ink)}
 .ep.seen .ep-thumb img{opacity:.55}
-/* „Gesehen“ als Häkchen-Plakette auf dem Bild */
-.ep.seen .ep-thumb::after{content:"";position:absolute;right:.45rem;top:.45rem;width:1.45rem;height:1.45rem;border-radius:50%;
-  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23111' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat;
-  box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .ep.skel .ep-thumb{animation:shimmer 1.4s infinite;background:linear-gradient(100deg,#18181b 30%,#25252a 50%,#18181b 70%);background-size:300% 100%}
 .ep.skel .ep-txt{height:2.6rem;border-radius:.5rem;background:var(--surface)}
 /* Besetzung: runde Porträts */
@@ -890,9 +888,6 @@ html.ios input,html.ios textarea{font-size:max(16px,1rem)}
   .hero-content,.sheet .inner{max-width:calc(100% + 4rem)}
   .dt{grid-template-columns:1fr;gap:1.4rem}
   .dt-poster{position:relative;width:min(11rem,40vw)}
-  .ep-cols{grid-template-columns:1fr}
-  .ep-seasons{flex-direction:row;overflow-x:auto;position:static}
-  .ep-season{flex:0 0 auto}
 }
 @media (max-width:700px){
   :root{--hdr:6.6rem}
@@ -948,6 +943,33 @@ html.ios input,html.ios textarea{font-size:max(16px,1rem)}
   .hb-meta{margin-bottom:.5rem}
   .hb-genres{margin-bottom:.45rem}
   .hero p.ov{-webkit-line-clamp:2;margin-bottom:.9rem;font-size:.9rem}
+}
+
+/* Staffeln + Folgen auf Fernseher, Tablet, Handy: Staffeln als Leiste über den Folgen statt eigener Spalte,
+   damit die Folgentitel Platz haben. Die Leiste (Serie · Staffel + Staffel-Pillen) bleibt beim Scrollen oben stehen. */
+@media (max-width:1200px),(max-height:600px) and (min-width:701px){
+  .ep-cols{grid-template-columns:1fr;gap:.9rem}
+  .ep-nav{top:-2.4rem;margin:0 -.6rem;padding:.7rem .6rem .75rem;background:rgb(14,14,16);border-radius:0 0 var(--r-lg) var(--r-lg);
+    box-shadow:0 14px 24px -10px rgba(var(--bgr),.95)}
+  .ep-show{display:block;font-size:.82rem;font-weight:500;color:var(--mut);margin:0 .2rem .5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ep-show b{color:var(--txt);font-weight:600}
+  .ep-seasons{flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:.4rem;padding:.25rem .2rem}
+  .ep-seasons::-webkit-scrollbar{display:none}
+  .ep-season{flex:0 0 auto;padding:.45rem 1rem;border-radius:var(--pill);background:var(--surface);text-align:center}
+  .ep-season b{font-size:.9rem}
+  .ep-season small{font-size:.68rem}
+  .ep-season:focus{transform:scale(1.05)}
+  .ep{scroll-margin-top:7.5rem;scroll-margin-bottom:1rem}
+}
+/* Fernseher (Fire TV / Android TV: 960×540 CSS-Pixel): kleineres Plakat, breitere Folgenzeilen */
+@media (max-height:600px) and (min-width:701px){
+  .sheet.iptv .dt{grid-template-columns:9rem 1fr;gap:1.6rem}
+  .sheet.iptv .inner{padding-top:1.6rem}
+  .ep-nav{top:-1.6rem}
+  .ep-thumb{width:11rem}
+  .ep{gap:1rem;padding:.45rem}
+  .ep-plot{font-size:.8rem}
+  .ep:focus{transform:none;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 }
 
 /* ================= 19. Tempo & Barrierefreiheit ================= */
