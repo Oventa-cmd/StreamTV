@@ -3587,10 +3587,12 @@ function navigate(dir) {
     const band = pool.filter(x => x.main <= nearest + 24);
     band.sort((x, y) => x.gap - y.gap || x.align - y.align);
     best = band[0].el;
+    // Von den Buttons in die Staffel-Reiter → immer die aktive Staffel
+    if (best.closest('.ep-seasons') && !cur.closest('.ep-seasons, .ep-list')) best = $('#sheet .ep-season.active') || best;
   }
   if (!best) return;
   if (best.closest('.tabbar') && !cur.closest('.tabbar')) best = $('.tabbar button.active') || best;
-  if (best.closest('.ep-seasons') && !cur.closest('.ep-seasons')) best = $('#sheet .ep-season.active') || best;
+  if (best.closest('.ep-seasons') && cur.closest('.ep-list')) best = $('#sheet .ep-season.active') || best;
   best.focus({ preventScroll: true });
   if (sheetOpen) {
     // Oberstes Element der Detailansicht → ganz nach oben (Titel, Logo, Beschreibung wieder sichtbar)
