@@ -46,6 +46,57 @@ const WEBX = window.StreamTVApp ? null : (() => {
     clearBar();
     return String(url).replace(/(\/live\/[^/]+\/[^/]+\/\d+)\.ts(\?|$)/i, '$1.m3u8$2');
   }
+  /* ---------- Mixed Content: Anbieter-Streams über http auf der https-Web-App ----------
+     Chrome/Safari blockieren http-Videos auf einer https-Seite. Viele Xtream-Anbieter bieten
+     dieselben Streams auch über https an (server_info.https_port) → zuerst diese Variante.
+     Gemerkt wird pro Anbieter (nur Host + Port, keine Zugangsdaten). */
+  const HS_KEY = 'streamtv.web.https';
+  const hsMap = () => { try { return JSON.parse(localStorage.getItem(HS_KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const hsSave = m => { try { localStorage.setItem(HS_KEY, JSON.stringify(m)); } catch (e) {} };
+  const hostOf = url => { try { return new URL(url).host; } catch (e) { return ''; } };
+  /** Seite über https, Stream über http → würde blockiert. */
+  const mixed = url => location.protocol === 'https:' && /^http:\/\//i.test(String(url));
+  /** server_info aus player_api.php merken (https-Port des Anbieters). */
+  function noteServer(base, si) {
+    const h = hostOf(base);
+    if (!h || !si) return;
+    const m = hsMap();
+    m[h] = Object.assign(m[h] || {}, { port: String(si.https_port || '').trim(), at: Date.now() });
+    hsSave(m);
+  }
+  /** https-Port unbekannt → einmal pro Woche server_info über den Proxy abfragen (Zugangsdaten stehen im Stream-Pfad). */
+  async function learn(u) {
+    const e = hsMap()[u.host];
+    if (e && e.at && Date.now() - e.at < 7 * 864e5) return e;
+    const seg = u.pathname.split('/').filter(Boolean);
+    if (seg.length >= 4 && /^(live|movie|series)$/i.test(seg[0])) {
+      try {
+        const r = await request('GET', `${u.protocol}//${u.host}/player_api.php?username=${seg[1]}&password=${seg[2]}`, { timeout: 8000 });
+        const j = JSON.parse(r.text);
+        if (j && j.server_info) noteServer(u.href, j.server_info);
+      } catch (x) {}
+    }
+    return hsMap()[u.host] || {};
+  }
+  /** https-Variante einer http-Stream-Adresse ('' = keine). */
+  async function secure(url) {
+    let u;
+    try { u = new URL(url); } catch (e) { return ''; }
+    const port = String((await learn(u)).port || '');
+    const p = /^\d+$/.test(port) && port !== '0' && port !== '443' ? ':' + port : '';
+    return 'https://' + u.hostname + p + u.pathname + u.search;
+  }
+  /** Welche Variante lief → beim nächsten Mal zuerst. */
+  function worked(orig, used) {
+    if (!mixed(orig) || !used) return;
+    const h = hostOf(orig), m = hsMap();
+    if (!h) return;
+    m[h] = Object.assign(m[h] || {}, { ok: /^https:/i.test(used) ? 'https' : 'http' });
+    hsSave(m);
+  }
+  const prefersHttp = url => (hsMap()[hostOf(url)] || {}).ok === 'http';
+  const chromeLike = /Chrome|Chromium|Edg|OPR/.test(ua) && !iOS;
+
   // Safari (iPad/iPhone/Mac) kann kein MKV/AVI – Chrome & Co. meist schon (MKV)
   const webkitOnly = iOS || (nativeHls && /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua));
   /** Reihenfolge der Abspiel-Wege im Browser. alt-xyz = dieselbe Folge als .xyz beim Anbieter anfragen. */
@@ -112,7 +163,12 @@ const WEBX = window.StreamTVApp ? null : (() => {
         ? 'MKV kann Safari nicht abspielen, und der Anbieter bietet keine andere Variante an'
         : 'Dieses Format kann der Browser nicht abspielen (Tipp: Chrome oder Edge verwenden)';
     }
-    if (location.protocol === 'https:' && /^http:/i.test(url)) return 'Unverschlüsselter Stream (http) wird vom Browser blockiert';
+    if (mixed(url)) {
+      if (!iOS) showBar(url);
+      return chromeLike
+        ? 'Der Anbieter sendet unverschlüsselt (http), Chrome blockiert das. Abhilfe: Schloss-Symbol links in der Adressleiste → Website-Einstellungen → „Unsichere Inhalte“ auf Zulassen → Seite neu laden'
+        : 'Der Anbieter sendet unverschlüsselt (http), der Browser blockiert das und der Anbieter bietet kein https an – bitte TV-App oder VLC verwenden';
+    }
     return '';
   }
   function fullscreen() {
@@ -164,6 +220,6 @@ const WEBX = window.StreamTVApp ? null : (() => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(setupUi, 0));
   else setTimeout(setupUi, 0);
 
-  return { iOS, touch, nativeHls, webkitOnly, streamUrl, engines, alt, failHint, fullscreen, handoff };
+  return { iOS, touch, nativeHls, webkitOnly, streamUrl, engines, alt, failHint, fullscreen, handoff, mixed, secure, noteServer, worked, prefersHttp };
 })();
 window.WEBX = WEBX;
