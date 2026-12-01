@@ -630,6 +630,7 @@ function renderSettings() {
   $('#heroSetOpen').classList.toggle('hidden', hl);
   $('#heroSetSub').textContent = hl ? 'Zentral gesperrt – gilt auf allen Geräten' : 'Quelle, Anzahl, Wechsel, Höhe, sichtbare Elemente';
   $('#manageOpenSub').textContent = `${state.channels.length} Kanäle · ${state.favs.length} Favoriten`;
+  if (typeof COL !== 'undefined') COL.renderSettings();
 }
 function renderWlGroup() {
   const own = (state.settings.tmdbKey || '').trim();
@@ -768,7 +769,7 @@ const PV = { on: false, kbd: false, key: '', t: null, layer: 0, bg: '', line: 0 
 const PV_VIEWS = new Set(['home', 'series', 'movies']);
 function pvEligible(el) {
   return !!(el && el.classList && PV.kbd && !document.documentElement.classList.contains('touch') && PV_VIEWS.has(state.view)
-    && el.classList.contains('tile') && !el.classList.contains('skeleton') && el.closest('.rail') && el.closest('.view.active')
+    && el.classList.contains('tile') && !el.classList.contains('skeleton') && el.closest('.rail') && !el.closest('.no-pv') && el.closest('.view.active')
     && !sheetOpen && !playerOpen);
 }
 function pvOff() {
@@ -805,6 +806,7 @@ function pvSet(el) {
 }
 function pvData(el) {
   const d = el.dataset;
+  if (d.coll && typeof COL !== 'undefined') return COL.pv(d.coll);
   if (d.show) {
     const p = PVP[d.show] || TM.find(d.show);
     if (!p) return null;
@@ -889,6 +891,7 @@ async function loadDiscover(force) {
     }
   } catch (e) {}
   if (!TM.key()) { renderRecs(); renderHero(); return; }
+  if (typeof COL !== 'undefined') COL.ensure();
   renderRecs();
   scanNewEps(force);
   const tabs = TM.tabs();
@@ -942,6 +945,7 @@ function renderSheet(p, d) {
     ${logo ? `<img class="logo-img" src="${TM.IMG}w500${logo}" alt="">` : `<h1>${esc(p.title)}</h1>`}
     ${p.reason || wlLbl ? `<div class="reason">${esc(p.reason || '')}${wlLbl ? `<span class="wl-tag">${wlLbl}</span>` : ''}</div>` : ''}
     <div class="meta">${esc(meta)}</div>
+    ${typeof COL !== 'undefined' ? COL.hintHTML(null, p) : ''}
     <p class="ov">${esc((d && d.overview) || p.overview || 'Keine Beschreibung vorhanden.')}</p>
     ${prov.length ? `<div class="prov">${prov.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}
     ${castHTML(d)}
@@ -1163,6 +1167,7 @@ function renderIptv(focusResume) {
       <div class="eyebrow">${film ? 'Film' : 'Serie'} · bei deinem Anbieter${wlTag}</div>
       ${logo ? `<img class="ep-logo" src="${TM.IMG}w500${logo}" alt="">` : `<h1>${esc(p.title)}</h1>`}
       <div class="meta ${ip.status === 'error' ? 'err' : ''}">${esc(sub)}</div>
+      ${ip.status === 'show' && typeof COL !== 'undefined' ? COL.hintHTML(hit && hit.it, p) : ''}
       ${ov ? `<p class="ep-ov">${esc(ov)}</p>` : ''}
       <div class="btn-row">${btns.join('')}</div>
       ${ip.status === 'show' ? castHTML(d) : ''}
@@ -1307,6 +1312,7 @@ function afterCatalog(kind) {
   if (state.view === 'search') renderSearch();
   renderRecs();
   setupHero();
+  if (typeof COL !== 'undefined') COL.onCatalog(kind);
 }
 function serTileHTML(kind, x, i) {
   const it = x.it;
@@ -1893,6 +1899,7 @@ function handleBack() {
   if (state.view === 'cats') { closeCats(); return true; }
   if (state.view === 'manage') { closeManage(); return true; }
   if (state.view === 'stats') { closeStats(); return true; }
+  if (state.view === 'coll') { COL.close(); return true; }
   if (state.view !== 'home') { show('home'); return true; }
   return false;
 }
