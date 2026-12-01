@@ -51,6 +51,8 @@ IPTV-Player für Fire TV / Android TV im Apple-Stil (WebView-App, Oberfläche li
 Beim ersten Start fragt jedes Gerät (TV, iPad, Laptop) nach **Benutzername und Passwort**; danach bleibt es angemeldet.
 Neues Konto: „Neues Konto erstellen“ + Einladungscode (Supabase-Funktion `gate`, im Code steht nur der SHA-256 des Codes).
 
+**Schutz gegen Passwort-Raten:** Die Anmeldung läuft über die Funktion `gate`. Nach 5 falschen Passwörtern ist der Benutzername 15 Min. gesperrt, jede weitere Sperre doppelt so lang (max. 24 Std.); nach 24 Std. ohne Fehlversuch beginnt die Zählung neu. Gezählt wird serverseitig (Tabelle `login_attempts`, Migration in `supabase/migrations`), auch für Namen, die es nicht gibt. Supabase speichert intern nur HMAC(Pepper, Passwort), der Pepper liegt im Datenbank-Vault (`login_pepper`) – direktes Raten bei Supabase Auth bringt deshalb nichts. Ältere Konten werden bei der nächsten Anmeldung automatisch umgestellt.
+
 Im Konto liegen:
 - Weiterschauen (Folge + Sekunde), Favoriten, Zuletzt gesehen, Einstellungen … (Tabelle `store`, nur für das eigene Konto lesbar)
 - **Quellen samt Xtream-Zugangsdaten und der Watchlist-Zugang – Ende-zu-Ende-verschlüsselt** (AES-GCM 256, Schlüssel per PBKDF2 aus dem Konto-Passwort). Der Server speichert nur Chiffretext.
