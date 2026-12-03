@@ -80,6 +80,22 @@ Die Seite ist neutral gehalten (Titel/App-Name „Portal“, neutrales Symbol, `
 
 **Grenzen im Browser:** Kein Systemplayer, keine VPN-Steuerung, kein App-Update. Sperrt der Anbieter Browser-Wiedergabe, hilft nur die TV-App.
 
+## Windows-App (PC)
+
+Dieselbe Oberfläche als eigenständige Windows-App (Electron, Quelltext in `desktop/`). Download:
+
+- **Installieren:** https://github.com/Oventa-cmd/StreamTV/releases/download/desktop/StreamTV-Setup.exe
+- **Ohne Installation:** https://github.com/Oventa-cmd/StreamTV/releases/download/desktop/StreamTV-Portable.exe
+
+Windows warnt beim ersten Start evtl. („Der Computer wurde durch Windows geschützt“), weil die App nicht signiert ist: **Weitere Informationen → Trotzdem ausführen**. Danach einmal mit dem Konto anmelden.
+
+Vorteile gegenüber Chrome:
+- http-Streams laufen ohne „Unsichere Inhalte zulassen“ (kein Mixed-Content-Block); Anbieter-Abfragen gehen direkt statt über den Proxy (Proxy nur als Rückfall).
+- UHD/HEVC oder MKV, die der eingebaute Player nicht kann: Button **„In VLC abspielen“** startet den installierten VLC direkt (ohne VLC wie bisher automatisch die FHD-Variante).
+- Eigenes Fenster, F11 Vollbild, Fenstergröße wird gemerkt.
+
+Die App lädt die Oberfläche live von GitHub Pages – jede neue Web-Version ist sofort drin. Eine neue `.exe` baut der Workflow `desktop.yml` nur bei Änderungen in `desktop/` (Release „desktop“).
+
 ## Watchlist-Konto vom PC übertragen
 
 `tools/Watchlist-Anmelden.bat` doppelklicken (ADB nötig): fragt IP, E-Mail und Passwort ab und meldet StreamTV **und** den TV-Launcher an. Das Passwort wird auf dem Fire TV nicht gespeichert, nur die Sitzung.

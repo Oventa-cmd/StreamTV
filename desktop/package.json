@@ -1,0 +1,39 @@
+{
+  "name": "streamtv-desktop",
+  "productName": "StreamTV",
+  "version": "1.0.0",
+  "description": "StreamTV als Windows-App",
+  "main": "main.js",
+  "private": true,
+  "author": "StreamTV",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "io.github.oventa-cmd.streamtv",
+    "productName": "StreamTV",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "offline.html", "build/icon.png"],
+    "win": {
+      "icon": "build/icon.png",
+      "target": ["nsis", "portable"]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "StreamTV",
+      "artifactName": "StreamTV-Setup.exe"
+    },
+    "portable": {
+      "artifactName": "StreamTV-Portable.exe"
+    }
+  }
+}
