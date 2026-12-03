@@ -15,6 +15,7 @@
 <meta name="referrer" content="no-referrer" />
 <link rel="stylesheet" href="style.css" />
 <link rel="stylesheet" href="collections.css" />
+<link rel="stylesheet" href="watchlist.css" />
 <script src="vault.js"></script>
 <script src="profile.js"></script>
 <script src="icons.js"></script>
@@ -32,6 +33,7 @@
     <button class="focusable" data-view="movies">Filme</button>
     <button class="focusable" data-view="sport">Sport</button>
     <button class="focusable" data-view="live">Live-TV</button>
+    <button class="focusable" data-view="wl">Watchlist</button>
     <button class="focusable icon" data-view="search" aria-label="Suche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     <button class="focusable icon" data-view="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
   </nav>
@@ -89,6 +91,9 @@
     <div class="chips" id="movChips"></div>
     <div id="movBody"></div>
   </section>
+
+  <!-- ================= Watchlist (früher „Als Nächstes“) ================= -->
+  <section class="view" id="view-wl"><div id="wlBody"></div></section>
 
   <!-- ================= Sport ================= -->
   <section class="view" id="view-sport">
@@ -278,6 +283,7 @@
             <button class="focusable" data-tab="movies" type="button">Filme</button>
             <button class="focusable" data-tab="sport" type="button">Sport</button>
             <button class="focusable" data-tab="live" type="button">Live-TV</button>
+            <button class="focusable" data-tab="wl" type="button">Watchlist</button>
           </div></div>
         <button class="switch focusable" id="swLite" type="button"><span class="lbl"><b>Effekte reduzieren</b><small>Weniger Unschärfe und Animationen – flüssiger auf älteren Fire-TV-Geräten</small></span><span class="knob"></span></button>
         <button class="switch focusable" id="swAuto" type="button"><span class="lbl"><b>Quellen beim Start aktualisieren</b><small>Wenn die letzte Aktualisierung über 6 Stunden her ist</small></span><span class="knob"></span></button>
@@ -374,5 +380,6 @@
 <script src="hero.js"></script>
 <script src="app.js"></script>
 <script src="collections.js"></script>
+<script src="watchlist.js"></script>
 </body>
 </html>

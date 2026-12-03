@@ -1,0 +1,48 @@
+/* =====================================================================
+   StreamTV – Reiter „Watchlist“ und Bearbeiten in der Detailansicht
+   Abyss-Stil: Pillen, Glas-Flächen, weißer Fokus; Farben/Radien über die
+   Variablen aus style.css.
+   ===================================================================== */
+.wlv-chips{align-items:center}
+.wlv-chips .chip small{margin-left:.35rem;opacity:.6;font-size:.78em;font-variant-numeric:tabular-nums}
+.wlv-sep{flex:0 0 1px;align-self:stretch;margin:.35rem .35rem;background:var(--line)}
+.wlv-grid{animation:rise .6s var(--ease) both}
+.wlv-empty{margin:1.4rem 0}
+.wlv-login{max-width:40rem}
+.wlv-login .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;padding:0 1rem}
+.wlv-login .form-actions{padding:1rem}
+@media (max-width:640px){.wlv-login .form-grid{grid-template-columns:1fr}}
+
+/* ---------- Detailansicht: Status, Bewertung, Notiz, Folgen ---------- */
+.wlp{display:grid;gap:.85rem;margin-top:1.3rem;padding:1rem 1.1rem;border-radius:var(--radius);
+  background:rgba(255,255,255,.05);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:rise .5s var(--ease) both}
+.wlp:has(> #wlpHide:only-child){padding:0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.wlp-row{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .9rem}
+.wlp-l{flex:0 0 6.2rem;color:var(--mut);font-size:.8rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.wlp-l small{display:block;margin-top:.15rem;font-size:.95em;font-weight:500;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.wlp-seg{flex-wrap:wrap}
+.wlp-stars{display:flex;gap:.15rem}
+.wlp-stars .star{width:2.1rem;height:2.1rem;display:grid;place-items:center;border-radius:50%;transition:transform .25s var(--ease),background .2s}
+.wlp-stars .star svg{width:1.45rem;height:1.45rem;fill:rgba(255,255,255,.16);stroke:rgba(255,255,255,.35);stroke-width:1}
+.wlp-stars .star.full svg{fill:#ffd166;stroke:#ffd166}
+.wlp-stars .star.half svg{fill:url(#wlHalf);stroke:#ffd166}
+.wlp-stars .star:is(:focus,:hover){background:rgba(255,255,255,.12);transform:scale(1.15)}
+.wlp-stars .star:focus{box-shadow:0 0 0 2px #fff}
+.wlp-val{color:var(--mut);font-size:.85rem;font-variant-numeric:tabular-nums}
+.wlp-note{flex:1 1 16rem;min-height:3.2rem;resize:vertical;font:inherit;line-height:1.4}
+.wlp-eps{align-items:flex-start}
+.wlp-seasons{display:flex;flex-wrap:wrap;gap:.4rem;flex:1 1 0}
+.wlp-seasons .chip{padding:.36rem .8rem;font-size:.8rem}
+.wlp-seasons .chip.full:not(.active):not(:focus){color:#8ee6ac;border-color:rgba(76,217,123,.35)}
+.wlp-eplist{display:flex;flex-wrap:wrap;gap:.4rem;flex:1 0 100%;padding-left:7.1rem}
+.wlp-eplist .wl-ep{min-width:2.4rem;height:2.4rem;padding:0 .5rem;border-radius:var(--pill);font-weight:600;font-size:.85rem;font-variant-numeric:tabular-nums;
+  color:var(--mut);background:var(--surface);border:1px solid var(--line);transition:transform .25s var(--ease),background .2s,color .2s}
+.wlp-eplist .wl-ep.on{background:rgba(76,217,123,.2);border-color:rgba(76,217,123,.45);color:#b6f2c9}
+.wlp-eplist .wl-ep:disabled{opacity:.3}
+.wlp-eplist .wl-ep:focus{background:rgb(var(--accent));color:var(--ink);border-color:transparent;transform:scale(1.1)}
+@media (max-width:640px){
+  .wlp-l{flex-basis:100%}
+  .wlp-eplist{padding-left:0}
+}
+html:not(.web) .wlp{-webkit-backdrop-filter:none;backdrop-filter:none;background:#18181c}

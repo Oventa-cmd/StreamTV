@@ -943,7 +943,7 @@ function renderSheet(p, d) {
   $('#sheet').classList.add('detail');
   $('#sheetInner').innerHTML = `<div class="dt"><div class="dt-poster"><span class="ini">${esc(initials(p.title))}</span>${poster ? `<img src="${TM.IMG}w500${esc(poster)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div><div class="dt-main">
     ${logo ? `<img class="logo-img" src="${TM.IMG}w500${logo}" alt="">` : `<h1>${esc(p.title)}</h1>`}
-    ${p.reason || wlLbl ? `<div class="reason">${esc(p.reason || '')}${wlLbl ? `<span class="wl-tag">${wlLbl}</span>` : ''}</div>` : ''}
+    ${p.reason || wlLbl ? `<div class="reason">${esc(p.reason && !(wlLbl && wlLbl.includes(p.reason)) ? p.reason : '')}${wlLbl ? `<span class="wl-tag">${wlLbl}</span>` : ''}</div>` : ''}
     <div class="meta">${esc(meta)}</div>
     ${typeof COL !== 'undefined' ? COL.hintHTML(null, p) : ''}
     <p class="ov">${esc((d && d.overview) || p.overview || 'Keine Beschreibung vorhanden.')}</p>
@@ -954,7 +954,8 @@ function renderSheet(p, d) {
       ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? ICO.x('check') + 'Watchlist' : ICO.x('plus') + 'Watchlist'}</button>` : ''}
       <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>
       <button class="btn round focusable" id="shClose" aria-label="Schließen" title="Schließen">${ICO.x('close')}</button>
-    </div></div></div>`;
+    </div>${typeof WLV !== 'undefined' ? WLV.panelHTML(p, d) : ''}</div></div>`;
+  if (typeof WLV !== 'undefined') WLV.bind(p, d);
   const add = $('#shAdd');
   if (add) add.onclick = async () => {
     if (add.dataset.busy) return;
@@ -970,6 +971,7 @@ function renderSheet(p, d) {
       else { await WL.addPlanned(p.type, det); toast(`„${p.title}“ steht jetzt auf deiner Watchlist`); }
       if (sheetOpen && !ip) { renderSheet(p, det); const b = $('#shAdd'); if (b) b.focus({ preventScroll: true }); }
       renderRecs();
+      if (typeof WLV !== 'undefined') WLV.changed();
     } catch (e) { toast(e.message); delete add.dataset.busy; delete add.dataset.ask; add.innerHTML = ICO.x(onList ? 'check' : 'plus') + 'Watchlist'; }
   };
   $('#shClose').onclick = () => closeSheet();
@@ -1944,6 +1946,7 @@ function show(view, fromTab) {
     if (view === 'movies') loadCatalog('vod', false);
     if (view === 'search') bgCatalogs();
     if (view === 'sport') { renderSport(); SP.refresh(false); }
+    if (view === 'wl' && typeof WLV !== 'undefined') { keepFocus(() => WLV.render()); WL.refreshItems(false).then(() => { if (state.view === 'wl') keepFocus(() => WLV.render()); }).catch(() => {}); }
   };
   if (fromTab) requestAnimationFrame(() => setTimeout(build, 0)); else build();
   const tabView = TAB_OF[view] || view;
@@ -3706,7 +3709,7 @@ function scrollToFocus(el) {
    OK entsperrt das Feld und öffnet die Tastatur, beim Verlassen wird es wieder gesperrt. */
 const LOCK_SKIP = new Set(['checkbox', 'radio', 'file', 'range', 'button', 'submit', 'hidden', 'color']);
 function lockable(el) {
-  return el && el.tagName === 'INPUT' && el.id !== 'q' && !LOCK_SKIP.has((el.type || '').toLowerCase()) && el.dataset.nolock === undefined;
+  return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.id !== 'q' && !LOCK_SKIP.has((el.type || '').toLowerCase()) && el.dataset.nolock === undefined;
 }
 function lockField(el) {
   if (!lockable(el)) return;
@@ -3724,8 +3727,8 @@ function unlockField(el) {
 }
 function lockAll(root) {
   if (!root || !root.querySelectorAll) return;
-  if (root.tagName === 'INPUT') lockField(root);
-  root.querySelectorAll('input').forEach(lockField);
+  if (root.tagName === 'INPUT' || root.tagName === 'TEXTAREA') lockField(root);
+  root.querySelectorAll('input, textarea').forEach(lockField);
 }
 lockAll(document.body);
 new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => n.nodeType === 1 && lockAll(n)); })
@@ -3745,7 +3748,7 @@ document.addEventListener('keydown', e => {
   if (playerOpen) { playerKey(e); return; }
   if (TABP.t && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') tabCommit(true);   // erst wechseln, dann weiter (z. B. ▼ in die Ansicht)
   const a = document.activeElement;
-  const typing = a && ((a.tagName === 'INPUT' && !a.readOnly) || a.tagName === 'TEXTAREA');
+  const typing = a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && !a.readOnly;
   if (sheetOpen && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); ip ? closeIptv() : closeSheet(); return; }
   if (typing && !['ArrowUp', 'ArrowDown', 'Escape'].includes(e.key)) return;
   if (HB.cfgOpen && ['Escape', 'Backspace'].includes(e.key) && !typing) { e.preventDefault(); closeHeroCfg(); return; }
@@ -3795,6 +3798,7 @@ document.addEventListener('keydown', e => {
 /* ================= Klicks ================= */
 document.addEventListener('click', e => {
   const t = e.target;
+  if (state.view === 'wl' && typeof WLV !== 'undefined' && t.closest('#wlBody') && WLV.click(t)) return;
   const fav = t.closest('[data-fav]');
   if (fav) { e.stopPropagation(); toggleFav(fav.dataset.fav); return; }
   const ipb = t.closest('[data-ip]');
@@ -4339,7 +4343,7 @@ function updateHeader() {
   $('header').classList.toggle('scrolled', state.view !== 'home' || window.scrollY > 40);
 }
 /** Ausgeblendete Menüpunkte (Einstellungen → Menüpunkte). Ist der aktive Reiter betroffen, geht es zurück auf „Start“. */
-const HIDEABLE_TABS = ['series', 'movies', 'sport', 'live'];
+const HIDEABLE_TABS = ['series', 'movies', 'sport', 'live', 'wl'];
 function applyTabs() {
   const h = new Set((state.settings.hideTabs || []).filter(t => HIDEABLE_TABS.includes(t)));
   HIDEABLE_TABS.forEach(t => $$(`.tabbar [data-view="${t}"]`).forEach(b => b.classList.toggle('hidden', h.has(t))));

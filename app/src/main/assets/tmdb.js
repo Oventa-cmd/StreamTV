@@ -64,7 +64,7 @@ const WL = {
     if (!this.connected) return;
     if (!force && Date.now() - (this.s.loadedAt || 0) < 60000) return;
     if (!await this.ensureToken()) return;
-    const r = await this.http('GET', '/rest/v1/items?select=media_type,tmdb_id,title,status,rating,position,updated_at,poster_path,backdrop_path,meta,progress');
+    const r = await this.http('GET', '/rest/v1/items?select=media_type,tmdb_id,title,status,rating,note,position,added_at,updated_at,poster_path,backdrop_path,logo_path,meta,progress');
     if (r.status < 200 || r.status > 299) return;
     this.s.items = JSON.parse(r.text);
     this.s.loadedAt = Date.now();
@@ -140,6 +140,61 @@ const WL = {
       if (o) o.position = x.position;
     }
     this.save();
+  },
+
+  /* ---------- Bearbeiten wie in der früheren Watchlist-App („Als Nächstes“): Status, Bewertung, Notiz, Folgen ---------- */
+  /** Felder eines Eintrags ändern (sofort lokal, dann im Konto). */
+  async patch(type, id, fields) {
+    if (!await this.ensureToken()) throw new Error('Watchlist: bitte neu anmelden');
+    const now = new Date().toISOString();
+    const o = this.item(type, id), before = o ? Object.assign({}, o) : null;
+    if (o) { Object.assign(o, fields, { updated_at: now }); this.save(); }
+    const r = await this.http('PATCH', `/rest/v1/items?media_type=eq.${encodeURIComponent(type)}&tmdb_id=eq.${Number(id)}`, Object.assign({}, fields, { updated_at: now }));
+    if (r.status < 200 || r.status > 299) {
+      if (o && before) { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, before); this.save(); }
+      throw new Error('Watchlist-Speichern fehlgeschlagen (' + r.status + ')');
+    }
+    return o;
+  },
+  /** Position am Ende (bzw. Anfang) einer Status-Spalte. */
+  endPos(status, front) {
+    const l = (this.s.items || []).filter(o => o.status === status).map(o => Number(o.position) || 0);
+    if (!l.length) return 1;
+    return front ? Math.min(...l) - 1 : Math.max(...l) + 1;
+  },
+  async setStatus(type, id, status, front) {
+    const o = this.item(type, id);
+    if (!o || o.status === status) return o;
+    return this.patch(type, id, { status, position: this.endPos(status, front) });
+  },
+  async setRating(type, id, rating) { return this.patch(type, id, { rating: rating >= 1 && rating <= 10 ? Math.round(rating) : null }); },
+  async setNote(type, id, note) { return this.patch(type, id, { note: String(note || '').trim() || null }); },
+  /** Folgen-Statistik einer Serie (nur ausgestrahlte Folgen). */
+  epStats(o) {
+    const meta = (o && o.meta) || {}, a = Array.isArray(meta.aired) ? meta.aired : null;
+    let total = 0, done = 0, next = null;
+    for (const [s, c] of meta.seasons || []) {
+      const n = !a ? c : s < a[0] ? c : s === a[0] ? Math.min(c, a[1]) : 0;
+      const w = new Set((o.progress && o.progress[String(s)]) || []);
+      for (let e = 1; e <= n; e++) { total++; if (w.has(e)) done++; else if (!next) next = [s, e]; }
+    }
+    return { total, done, next };
+  },
+  /** Folgen einer Staffel als gesehen/ungesehen markieren – Status zieht mit (geplant → am Schauen, alles gesehen + beendet → fertig). */
+  async setEpisodes(type, id, season, eps, on) {
+    const o = this.item(type, id);
+    if (!o) return null;
+    const p = Object.assign({}, o.progress || {}), k = String(season);
+    const set = new Set(Array.isArray(p[k]) ? p[k] : []);
+    eps.forEach(e => on ? set.add(Number(e)) : set.delete(Number(e)));
+    if (set.size) p[k] = [...set].sort((a, b) => a - b); else delete p[k];
+    const f = { progress: p };
+    if (on && o.status === 'planned') { f.status = 'watching'; f.position = this.endPos('watching', true); }
+    const st = this.epStats(Object.assign({}, o, f));
+    if (on && st.total && st.done >= st.total && ['Ended', 'Canceled'].includes(o.meta && o.meta.tv_status) && o.status !== 'done') {
+      f.status = 'done'; f.position = this.endPos('done', true);
+    }
+    return this.patch(type, id, f);
   },
 
   /* ---------- Gesehen-Status aus dem Player übernehmen ---------- */
@@ -438,7 +493,9 @@ const TM = {
     const items = (this.cache[id] && this.cache[id].items) || [];
     if (!WL.connected || id === 'top') return items;
     const k = WL.keys();
-    return items.filter(p => !k.has(p.type + ':' + p.id));
+    // „Kein Interesse“ (Watchlist-Reiter bzw. übernommen aus „Als Nächstes“)
+    const h = typeof state !== 'undefined' && Array.isArray(state.settings.wlHide) && state.settings.wlHide.length ? new Set(state.settings.wlHide) : null;
+    return items.filter(p => !k.has(p.type + ':' + p.id) && !(h && h.has(p.type + ':' + p.id)));
   },
   find(key) {
     for (const id in this.cache) {
