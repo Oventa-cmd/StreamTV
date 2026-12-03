@@ -31,6 +31,7 @@ IPTV-Player für Fire TV / Android TV im Apple-Stil (WebView-App, Oberfläche li
 
 **Empfehlungen & Watchlist**
 - Serien- und Film-Empfehlungen (TMDB), persönlich mit dem Serien-Watchlist-Konto
+- **Reiter „Watchlist“** (ersetzt die frühere Seite „Als Nächstes“): Liste nach Status (Am Schauen / Geplant / Gesehen / Abgebrochen), in der Detailansicht Status, Bewertung (halbe Sterne), Notiz, Folgen abhaken, „Als Nächstes gucken“ und „Kein Interesse“ – gleiche Daten im Watchlist-Konto. Direktlink: `…/StreamTV/#watchlist`
 - **Watchlist-Sync:** ab 90 % gesehen wird die Folge im Watchlist-Konto eingetragen (Status „watching“, nach der letzten Folge „done“); offline wird nachgetragen
 
 **Design (V3 „Abyss“)**
