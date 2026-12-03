@@ -3,6 +3,7 @@ name: Build & Release
 on:
   push:
     branches: [ main ]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -54,12 +55,14 @@ jobs:
           exit $rc
 
       - name: APK umbenennen
+        if: github.event_name != 'pull_request'
         run: |
           mkdir -p out
           cp app/build/outputs/apk/release/*.apk out/StreamTV.apk
           ls -la out
 
       - uses: softprops/action-gh-release@v2
+        if: github.event_name != 'pull_request'
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: StreamTV 1.0.${{ github.run_number }}

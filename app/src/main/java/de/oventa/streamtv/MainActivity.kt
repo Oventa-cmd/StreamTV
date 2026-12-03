@@ -163,6 +163,22 @@ class MainActivity : Activity() {
             getSharedPreferences(ContinueProvider.PREFS, Context.MODE_PRIVATE).edit().putString(ContinueProvider.KEY, json).apply()
         }
 
+        /** Akzentfarbe (white/ice/mint/rose/gold) fuer den TV-Launcher bereitstellen. */
+        @JavascriptInterface
+        fun setTheme(accent: String) {
+            getSharedPreferences(ContinueProvider.PREFS, Context.MODE_PRIVATE).edit().putString(ContinueProvider.ACCENT, accent).apply()
+        }
+
+        /** TV-Launcher oeffnen: what = "settings" (Einstellungen) oder "" (Startbildschirm). */
+        @JavascriptInterface
+        fun openLauncher(what: String): Boolean = try {
+            val i = Intent().setClassName(LAUNCHER_PKG, "$LAUNCHER_PKG.MainActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            if (what.isNotEmpty()) i.putExtra("open", what)
+            startActivity(i)
+            true
+        } catch (e: Exception) { false }
+
         /** Sicherung fuer den Umzug auf ein anderes Geraet (per adb pull abholbar). */
         @JavascriptInterface
         fun writeBackup(json: String): Boolean = try {
@@ -345,6 +361,7 @@ class MainActivity : Activity() {
         private const val REQ_FILE = 42
         private const val REQ_VOICE = 43
         private const val PROTON = "ch.protonvpn.android"
+        private const val LAUNCHER_PKG = "de.oventa.tvlauncher"
         const val BACKUP_FILE = "streamtv-backup.json"
     }
 }

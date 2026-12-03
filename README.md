@@ -41,8 +41,8 @@ IPTV-Player für Fire TV / Android TV im Apple-Stil (WebView-App, Oberfläche li
 - Player (Serien & Filme): schwebende Glas-Leiste mit Zeit, Restzeit, „Endet um …“ und Strichen für Intro/Rückblick/Abspann auf der Zeitleiste
 - Auf dem Fernseher (App) ohne Unschärfe-Effekt (feste Grauflächen) – flüssig auch auf älteren Fire-TV-Sticks
 - Ältere Versionen: jede Version liegt als Release mit APK auf GitHub (z. B. `v1.0.79` = Design „Nebula“)
-- **Startseiten-Leiste (Karussell):** große Titel-Leiste mit Hintergrundbild, Logo/Titel, Jahr, Bewertung, Genres, Beschreibung, „Jetzt ansehen“ / „Mehr Infos“; wechselt alle 8 s (pausiert bei Maus/Fokus), Wischen, Pfeile, Punkte. Quelle: Mischung (Top-Titel + zufällig aus dem eigenen Katalog), Top-Titel, Zufällig oder Favoriten; Filter nach Kategorie, Genre, Jahr. Zahnrad: Einstellungen pro Gerät, „Für alle Geräte übernehmen“ (Konto) und Sperre (freigeben unter Einstellungen → Allgemein). Trailer optional, nur im Browser
-- Menüpunkte (Serien, Filme, Sport, Live-TV) unter Einstellungen → Allgemein ausblendbar; Detailseiten zeigen die Besetzung als runde Porträts
+- **Startseiten-Leiste (Karussell):** große Titel-Leiste mit Hintergrundbild, Logo/Titel, Jahr, Bewertung, Genres, Beschreibung, „Jetzt ansehen“ / „Mehr Infos“; wechselt alle 8 s (pausiert bei Maus/Fokus), Wischen, Pfeile, Punkte. Quelle: Mischung (Top-Titel + zufällig aus dem eigenen Katalog), Top-Titel, Zufällig oder Favoriten; Filter nach Kategorie, Genre, Jahr. Zahnrad: Einstellungen pro Gerät, „Für alle Geräte übernehmen“ (Konto) und Sperre (freigeben unter Einstellungen → Darstellung). Trailer optional, nur im Browser
+- Menüpunkte (Serien, Filme, Sport, Live-TV) unter Einstellungen → Darstellung ausblendbar; Detailseiten zeigen die Besetzung als runde Porträts
 
 **Sonstiges**
 - ProtonVPN-Anbindung (Autostart, „nur mit VPN abspielen“)

@@ -1769,6 +1769,7 @@ async function openDeep(uri) {
     if (q.get('play') === '1') openIptv(key, { s: Number(q.get('s')) || 0, e: Number(q.get('e')) || 0 });
     return;
   }
+  if (route === 'settings' && parts[1] && window.SETNAV) { show('settings'); SETNAV.open(parts[1]); return; }   // streamtv://settings/darstellung
   if (['sport', 'series', 'movies', 'live', 'discover', 'search', 'favorites', 'settings'].includes(route)) { show(route); return; }
   show('home');
 }
@@ -4376,6 +4377,7 @@ function applyTheme() {
   de.removeAttribute('data-theme'); de.removeAttribute('data-skin');   // frühere Designs (V1/V2) gibt es nicht mehr
   const ac = ACCENTS.includes(state.settings.accent) ? state.settings.accent : 'white';
   de.dataset.accent = ac;
+  try { if (bridge && bridge.setTheme) bridge.setTheme(ac); } catch (e) {}   // TV-Launcher übernimmt die Akzentfarbe
   $$('#accentSeg [data-accent]').forEach(b => b.classList.toggle('sel', b.dataset.accent === ac));
   applyTabs();
   const tc = $('meta[name=theme-color]'); if (tc) tc.content = '#050506';
