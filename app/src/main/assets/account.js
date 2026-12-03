@@ -61,14 +61,16 @@ const ACC = {
   /* ---------- Anmelden / Konto anlegen ---------- */
   async login(user, pass) {
     user = this.norm(user);
-    const r = await this.http('POST', '/auth/v1/token?grant_type=password', { email: `${user}@${this.DOMAIN}`, password: pass }, false);
-    if (r.status === 400) throw new Error('Benutzername oder Passwort falsch');
-    if (r.status === 429) throw new Error('Zu viele Versuche – bitte kurz warten');
-    if (r.status < 200 || r.status > 299) throw new Error('Anmeldung fehlgeschlagen (' + r.status + ')');
+    // Anmelden nur über „gate“: zählt Fehlversuche serverseitig und sperrt nach 5 Versuchen (siehe supabase/functions/gate)
+    const r = await this.http('POST', '/functions/v1/gate', { action: 'login', user, pass }, false);
+    let j = {}; try { j = JSON.parse(r.text); } catch (e) {}
+    if (r.status === 429 && j.retry_after) { const e = new Error('locked'); e.retry = j.retry_after; throw e; }
+    if (r.status === 400) throw new Error(j.error || 'Benutzername oder Passwort falsch');
+    if (r.status < 200 || r.status > 299) throw new Error(j.error || 'Anmeldung fehlgeschlagen (' + r.status + ')');
     const k = await this.deriveKey(user, pass);
     if (this.s.user && this.s.user !== user) { localStorage.removeItem('streamtv.syncmeta'); localStorage.removeItem('streamtv.accmeta'); }
     this.s = { user, k };
-    this.session(JSON.parse(r.text));
+    this.session(j);
     this.save();
   },
   async register(user, pass, code) {
@@ -191,9 +193,24 @@ const ACC = {
       try {
         if (reg) await this.register(u, p, $g('gC').value); else await this.login(u, p);
         location.reload();
-      } catch (e) { mode(reg); err(e.message); }
+      } catch (e) { mode(reg); if (e.retry) lockFor(e.retry); else err(e.message); }
       finally { busy = false; }
     };
+    // Sperre nach zu vielen Fehlversuchen: Restzeit anzeigen, Knopf bis dahin aus
+    let lockT = 0;
+    const lockFor = secs => {
+      clearInterval(lockT);
+      const end = Date.now() + secs * 1000, btn = $g('gGo');
+      const tick = () => {
+        const left = Math.ceil((end - Date.now()) / 1000);
+        if (left <= 0) { clearInterval(lockT); btn.disabled = false; btn.style.opacity = ''; err(''); return; }
+        const t = left >= 3600 ? `${Math.floor(left / 3600)} Std. ${Math.ceil(left % 3600 / 60)} Min.`
+          : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} Min.`;
+        err(`Zu viele Fehlversuche. Anmelden ist in ${t} wieder möglich.`);
+      };
+      btn.disabled = true; btn.style.opacity = '.5'; tick(); lockT = setInterval(tick, 1000);
+    };
+    $g('gU').addEventListener('input', () => { if ($g('gGo').disabled) { clearInterval(lockT); $g('gGo').disabled = false; $g('gGo').style.opacity = ''; err(''); } });
     // Fernbedienung/Tastatur: ▲▼ wechselt Felder, Eingaben nicht an die App durchreichen
     window.addEventListener('keydown', e => {
       if (!document.getElementById('gate') || document.getElementById('vault')) return;
