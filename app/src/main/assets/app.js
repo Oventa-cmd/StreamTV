@@ -2033,6 +2033,7 @@ function stopStream() {
   engine = null; failCb = null;
   nvStop();
   clearTimeout(startTimer);
+  if (window.WEBX && WEBX.rxStop) WEBX.rxStop();   // Windows-App: ffmpeg-Wiedergabe beenden
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
   if (tsPlayer) { try { tsPlayer.pause(); tsPlayer.unload(); tsPlayer.detachMediaElement(); tsPlayer.destroy(); } catch (e) {} tsPlayer = null; }
   video.pause();
@@ -2061,7 +2062,7 @@ function startEngine(name, url, fail) {
   }
   engine = name; failCb = fail;
   // Nativer Player meldet Fehler selbst und versucht Netzfehler erneut → mehr Zeit lassen (große MKV, Fortsetzen mitten in der Folge)
-  startTimer = setTimeout(() => fail(), name === 'exo' && vod ? 60000 : 20000);
+  startTimer = setTimeout(() => fail(), (name === 'exo' && vod) || name === 'remux' ? 60000 : 20000);
   if (name === 'exo') {
     Object.assign(NV, { on: true, t: 0, d: NaN, paused: false, seeking: false, tracks: [], subHide: trkPref().sub === 'off', lastCue: '' });
     document.documentElement.classList.add('nv');
@@ -2099,6 +2100,9 @@ function startEngine(name, url, fail) {
     tsPlayer.attachMediaElement(video);
     tsPlayer.load();
     safePlay(tsPlayer);
+  } else if (name === 'remux' && window.WEBX && WEBX.rxStart) {   // Windows-App: Serien & Filme über ffmpeg
+    const tok = playToken;
+    WEBX.rxStart(video, url, () => tok === playToken && engine === 'remux').catch(() => { if (tok === playToken && engine === 'remux') fail(); });
   } else if (name.startsWith('alt-') && window.WEBX) {   // Browser: andere Variante derselben Folge beim Anbieter (z. B. HLS statt MKV)
     engine = 'native';
     video.src = WEBX.alt(url, name.slice(4));
@@ -3070,7 +3074,7 @@ video.addEventListener('loadedmetadata', () => {   // nach Reconnect an derselbe
   if (vod && RC.resumeAt > 1 && isFinite(video.duration)) { video.currentTime = Math.min(RC.resumeAt, video.duration - 3); RC.resumeAt = 0; }
 });
 video.addEventListener('ended', () => { if (!vod && playerOpen && RC.loadPlayed) reconnect('Stream beendet'); });
-video.addEventListener('error', () => { if (engine === 'native' && failCb) failCb(); });
+video.addEventListener('error', () => { if ((engine === 'native' || engine === 'remux') && failCb) failCb(); });
 $('#player').addEventListener('click', e => { if (!e.target.closest('#osd')) { togglePlay(); showOsd(); } });
 
 /* ================= Senderliste im Player (◀) ================= */

@@ -33,3 +33,9 @@ SOFTWARE.
 ## Inter (Schrift)
 
 Siehe `app/src/main/assets/fonts/LICENSE-Inter.txt` (SIL Open Font License 1.1).
+
+## FFmpeg (Windows-App)
+
+Die Windows-App (`desktop/`) enthält eine unveränderte FFmpeg-Programmdatei aus dem npm-Paket
+[ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) (GPL-3.0-or-later). FFmpeg wird als
+eigenes Programm gestartet, um Serien und Filme abspielbar zu machen. Quelltext und Lizenz: https://ffmpeg.org
