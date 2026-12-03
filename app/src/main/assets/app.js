@@ -2161,6 +2161,10 @@ function loadStream(url, keep) {
 /** Keine Engine konnte starten. */
 function streamFailed(url) {
   if (RC.played) return reconnect('Verbindung unterbrochen');
+  const ch = !vod && currentId ? byId(currentId) : null;
+  // Browser ohne HEVC: UHD-Sender gleich durch die FHD/HD-Variante ersetzen
+  const alt = window.WEBX && ch ? WEBX.uhdAlt(ch, state.channels) : null;
+  if (alt) { toast('UHD (HEVC) kann dieser Browser nicht – spiele ' + alt.name); openPlayer(alt.id); return; }
   if (RC.rounds < 1) {   // z. B. Anbieter meldet kurz „max. Verbindungen“ beim schnellen Umschalten
     RC.rounds++;
     setStatus('Erneuter Versuch …');
@@ -2170,7 +2174,7 @@ function streamFailed(url) {
   }
   stopStream();
   RC.dead = true;
-  setStatus((window.WEBX && WEBX.failHint(url)) || 'Stream nicht abspielbar – OK für neuen Versuch');
+  setStatus((window.WEBX && WEBX.failHint(url, ch && ch.name)) || 'Stream nicht abspielbar – OK für neuen Versuch');
 }
 function reconnect(reason) {
   if (!playerOpen || !RC.url || RC.waiting) return;

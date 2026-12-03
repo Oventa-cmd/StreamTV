@@ -101,12 +101,32 @@ const WEBX = window.StreamTVApp ? null : (() => {
   const webkitOnly = iOS || (nativeHls && /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua));
   /** Reihenfolge der Abspiel-Wege im Browser. alt-xyz = dieselbe Folge als .xyz beim Anbieter anfragen. */
   function engines(u) {
-    if (u.endsWith('.m3u8')) return nativeHls ? ['native', 'hls'] : ['hls', 'native'];
+    // Safari: eingebauter HLS-Player. Chrome/Edge haben inzwischen auch einen, der aber MPEG-TS-Segmente
+    // (Xtream) nicht lesen kann (DEMUXER_ERROR_COULD_NOT_PARSE) → dort zuerst hls.js
+    if (u.endsWith('.m3u8')) return nativeHls && webkitOnly ? ['native', 'hls'] : ['hls', 'native'];
     if (/\.(mkv|avi)$/.test(u)) return webkitOnly ? ['alt-m3u8', 'alt-mp4'] : ['native', 'alt-m3u8', 'hls', 'alt-mp4'];
     if (/\.(mp4|m4v|mov|webm)$/.test(u)) return ['native'];
     return null;
   }
   const alt = (url, ext) => String(url).replace(/\.(mkv|avi)(\?|$)/i, '.' + ext + '$2');
+
+  /* ---------- UHD-Sender (HEVC) ----------
+     UHD/4K-Sender senden meist HEVC (H.265). Chrome kann das nur mit passender Hardware/Erweiterung –
+     sonst still kein Bild. Dann automatisch die FHD/HD-Variante desselben Senders nehmen. */
+  const hevcOk = (() => { try { return !!(window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L120.90"')); } catch (e) { return false; } })();
+  const UHD = /(^|[^a-z0-9])(uhd|4k|2160p?|hevc|h\.?265)([^a-z0-9]|$)/i;
+  const isUhd = name => UHD.test(String(name || ''));
+  const baseName = n => String(n || '').replace(/(^|[^a-z0-9])(uhd|4k|fhd|hd|sd|2160p?|1080p?|720p?|hevc|h\.?265|h\.?264)(?=[^a-z0-9]|$)/gi, ' ')
+    .replace(/[^a-z0-9äöüß]+/gi, '').toLowerCase();
+  /** FHD/HD-Variante eines UHD-Senders, falls der Browser kein HEVC kann. */
+  function uhdAlt(ch, list) {
+    if (hevcOk || !ch || !isUhd(ch.name)) return null;
+    const b = baseName(ch.name);
+    if (!b) return null;
+    const cands = (list || []).filter(c => c.id !== ch.id && c.src === ch.src && !isUhd(c.name) && baseName(c.name) === b);
+    const rank = c => /fhd|1080/i.test(c.name) ? 0 : /(^|[^a-z])hd/i.test(c.name) ? 1 : 2;
+    return cands.sort((x, y) => rank(x) - rank(y))[0] || null;
+  }
 
   /* ---------- Fallback: externer Player (VLC / Infuse) ---------- */
   const isMkv = url => /\.(mkv|avi)$/.test(String(url).split('?')[0].toLowerCase());
@@ -150,7 +170,8 @@ const WEBX = window.StreamTVApp ? null : (() => {
       }
     });
   }
-  function failHint(url) {
+  function failHint(url, name) {
+    if (!hevcOk && isUhd(name)) return 'UHD-Sender senden in HEVC (H.265) – das kann dieser Browser auf diesem PC nicht abspielen. Bitte die FHD- oder HD-Variante des Senders wählen';
     const u = String(url).split('?')[0].toLowerCase();
     if (/\.(mkv|avi)$/.test(u)) {
       showBar(url);
@@ -226,6 +247,6 @@ const WEBX = window.StreamTVApp ? null : (() => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(setupUi, 0));
   else setTimeout(setupUi, 0);
 
-  return { iOS, touch, nativeHls, webkitOnly, streamUrl, engines, alt, failHint, fullscreen, handoff, mixed, secure, noteServer, worked, prefersHttp };
+  return { iOS, touch, nativeHls, webkitOnly, streamUrl, engines, alt, failHint, fullscreen, handoff, mixed, secure, noteServer, worked, prefersHttp, hevcOk, uhdAlt };
 })();
 window.WEBX = WEBX;
