@@ -609,6 +609,8 @@ video::cue{background:rgba(0,0,0,.65);font-family:Inter,sans-serif;font-size:1.0
 #status{position:absolute;top:1.3rem;left:var(--pad);padding:.42rem .95rem;border-radius:var(--pill);font-size:.86rem;font-weight:500;max-width:calc(100% - 2 * var(--pad));line-height:1.4;
   background:rgba(var(--glass-tint),.6);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
 #status:empty{display:none}
+/* Serien & Filme: Status (Puffern, Fehler) unter Titel/Folge statt darüber */
+#player.vod #status{top:5.3rem}
 /* --- Live-TV: schwebende Glas-Leiste --- */
 #osd{position:absolute;left:var(--pad);right:var(--pad);bottom:1.6rem;display:flex;align-items:center;gap:1.2rem;padding:1rem 1.2rem;border-radius:var(--r-lg);
   background:rgba(var(--glass-tint),.55);border:1px solid var(--glass-line);box-shadow:var(--glass-hi),0 18px 50px rgba(0,0,0,.5);
