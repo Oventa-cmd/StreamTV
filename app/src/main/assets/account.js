@@ -160,16 +160,25 @@ const ACC = {
 #gate button{padding:.75rem;border-radius:.4rem;border:0;background:#eee;color:#111;font:inherit;font-weight:600;cursor:pointer}
 #gate button.l{background:none;color:#999;font-weight:400;font-size:.9rem}
 #gate .e{color:#ff6b6b;min-height:1.2em;font-size:.9rem}
-#gate .hidden{display:none}</style>`);
+#gate .hidden{display:none}
+#gate .pw{position:relative;display:flex}
+#gate .pw input{flex:1;padding-right:3rem}
+#gate button.eye{position:absolute;right:.3rem;top:50%;transform:translateY(-50%);width:2.4rem;height:2.4rem;padding:0;display:grid;place-items:center;background:none;color:#aaa;border-radius:50%}
+#gate button.eye:focus{color:#fff}
+#gate .upd{margin-top:.6rem;padding-top:.7rem;border-top:1px solid #333;display:flex;flex-direction:column;gap:.45rem;font-size:.85rem;color:#999}
+#gate .upd button{background:#2a2a2a;color:#eee;font-weight:500}
+#gate .upd button:disabled{opacity:.5}</style>`);
     document.body.insertAdjacentHTML('beforeend', `<div id="gate"><form autocomplete="on" onsubmit="return false">
       <h1 id="gT">Anmelden</h1>
       <input id="gU" data-nolock name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Benutzername" />
-      <input id="gP" data-nolock name="password" type="password" autocomplete="current-password" placeholder="Passwort" />
+      <div class="pw"><input id="gP" data-nolock name="password" type="password" autocomplete="current-password" placeholder="Passwort" />
+        <button id="gEye" class="eye" type="button" aria-label="Passwort anzeigen" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <input id="gP2" data-nolock class="hidden" type="password" autocomplete="new-password" placeholder="Passwort wiederholen" />
       <input id="gC" data-nolock class="hidden" autocomplete="off" autocapitalize="characters" placeholder="Einladungscode" />
       <div class="e" id="gE"></div>
       <button id="gGo" type="submit">Anmelden</button>
       <button id="gMode" class="l" type="button">Neues Konto erstellen</button>
+      <div class="upd hidden" id="gUpd"><span id="gUpdT"></span><button id="gUpdB" type="button">Nach Updates suchen</button></div>
     </form></div>`);
     let reg = false, busy = false;
     const $g = id => document.getElementById(id), err = t => { $g('gE').textContent = t; };
@@ -182,6 +191,38 @@ const ACC = {
       $g('gP').autocomplete = r ? 'new-password' : 'current-password';
     };
     $g('gMode').onclick = () => mode(!reg);
+    // Passwort anzeigen/verbergen (auch per Fernbedienung: ▼ vom Passwortfeld auf das Auge, OK)
+    const EYE = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`, EYE_X = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`;
+    $g('gEye').onclick = () => {
+      const show = $g('gP').type === 'password';
+      $g('gP').type = $g('gP2').type = show ? 'text' : 'password';
+      $g('gEye').innerHTML = show ? EYE_X : EYE;
+      $g('gEye').setAttribute('aria-pressed', String(show));
+      $g('gEye').setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen');
+    };
+    // App-Update auch ohne Anmeldung (nur in der TV-App)
+    const inApp = typeof bridge !== 'undefined' && bridge && typeof bridge.installUpdate === 'function' && typeof UPD !== 'undefined';
+    if (inApp) {
+      $g('gUpd').classList.remove('hidden');
+      const draw = () => {
+        if (!document.getElementById('gate')) return clearInterval(updT);
+        const u = UPD.get(), I = UPD.inst || {}, cur = appVersion(), avail = updateAvailable(), b = $g('gUpdB');
+        const latest = u.latest ? u.latest.replace(/^v/, '') : '';
+        $g('gUpdT').textContent = I.st === 'error' ? 'Update: ' + I.msg
+          : I.st === 'perm' ? 'Bitte „Unbekannte Apps installieren“ für StreamTV erlauben, dann zurück und erneut drücken.'
+          : `Version ${cur || '–'}` + (avail ? ` · Update ${latest} verfügbar` : latest && !UPD.busy ? ' · aktuell' : '') + (u.err && !avail ? ' · ' + u.err : '');
+        b.textContent = UPD.busy ? 'Prüfe …' : I.st === 'progress' ? (I.pct >= 0 ? `Lade … ${I.pct} %` : 'Lade …')
+          : I.st === 'confirm' ? 'Bitte am Fernseher bestätigen …' : avail ? 'Jetzt aktualisieren' : 'Nach Updates suchen';
+        b.disabled = UPD.busy || I.st === 'progress';
+      };
+      const updT = setInterval(draw, 500);
+      $g('gUpdB').onclick = async () => {
+        if (updateAvailable()) return installUpdate();
+        await checkUpdate(true); draw();
+        if (updateAvailable()) $g('gUpdB').focus();
+      };
+      checkUpdate(true).then(draw); draw();
+    }
     $g('gGo').onclick = async () => {
       if (busy) return;
       const u = $g('gU').value, p = $g('gP').value;
@@ -216,7 +257,7 @@ const ACC = {
       if (!document.getElementById('gate') || document.getElementById('vault')) return;
       e.stopImmediatePropagation();
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const items = [...document.querySelectorAll('#gate input:not(.hidden),#gate button')], i = items.indexOf(document.activeElement);
+        const items = [...document.querySelectorAll('#gate input,#gate button')].filter(x => x.offsetParent && !x.disabled), i = items.indexOf(document.activeElement);
         const n = items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
         if (n) { e.preventDefault(); n.focus(); }
       }
