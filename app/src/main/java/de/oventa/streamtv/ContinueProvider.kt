@@ -11,6 +11,7 @@ import org.json.JSONArray
 /**
  * Stellt die "Weiterschauen"-Liste fuer den TV-Launcher bereit (nur lesen).
  * content://de.oventa.streamtv.continue/items
+ * content://de.oventa.streamtv.continue/theme  (eine Zeile: accent = white|ice|mint|rose|gold)
  * Die Daten schreibt die Web-Oberflaeche ueber StreamTVApp.setContinue() in die SharedPreferences.
  */
 class ContinueProvider : ContentProvider() {
@@ -22,6 +23,11 @@ class ContinueProvider : ContentProvider() {
         // Nur der eigene TV-Launcher (und StreamTV selbst) duerfen lesen
         val caller = ctx.packageManager.getPackagesForUid(Binder.getCallingUid())?.toSet() ?: emptySet()
         if (caller.none { it in ALLOWED }) throw SecurityException("Kein Zugriff")
+        if (uri.lastPathSegment == "theme") {
+            val t = MatrixCursor(arrayOf("accent"))
+            t.addRow(arrayOf<Any?>(ctx.getSharedPreferences(PREFS, 0).getString(ACCENT, "white")))
+            return t
+        }
         val c = MatrixCursor(COLUMNS)
         val arr = try { JSONArray(ctx.getSharedPreferences(PREFS, 0).getString(KEY, "[]")) } catch (e: Exception) { JSONArray() }
         for (i in 0 until arr.length()) {
@@ -43,6 +49,7 @@ class ContinueProvider : ContentProvider() {
     companion object {
         const val PREFS = "continue"
         const val KEY = "items"
+        const val ACCENT = "accent"
         private val ALLOWED = setOf("de.oventa.tvlauncher", "de.oventa.streamtv")
         val COLUMNS = arrayOf("id", "show", "season", "episode", "title", "image", "pos", "dur", "updated", "tmdb", "movie", "uri")
     }

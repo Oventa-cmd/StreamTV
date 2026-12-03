@@ -319,7 +319,7 @@ function heroCfgHTML() {
     </div>`;
 }
 function openHeroCfg() {
-  if (HB.locked()) { toast('Die Startseiten-Leiste ist gesperrt (Einstellungen → Allgemein)'); return; }
+  if (HB.locked()) { toast('Die Startseiten-Leiste ist gesperrt (Einstellungen → Darstellung)'); return; }
   if (state.view !== 'home') show('home');
   HB.cfgOpen = true;
   const p = $('#heroCfg');

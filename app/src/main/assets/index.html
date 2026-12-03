@@ -261,8 +261,18 @@
       <div class="group" id="colGroup"></div>
       <p class="group-foot">Filmreihen und Studios werden automatisch aus deinem Katalog zusammengestellt (TMDB, einmal pro Woche aufgefrischt). Eigene Collections sammeln alle Filme und Serien, deren Titel einen der Suchbegriffe enthält.</p>
 
-      <!-- Allgemein -->
-      <div class="group-title">Allgemein</div>
+      <div class="app-only" id="lnGroupWrap">
+      <!-- TV-Launcher -->
+      <div class="group-title">TV-Launcher</div>
+      <div class="group">
+        <button class="row-btn focusable" id="lnSettings" type="button"><span class="lbl"><b>Launcher-Einstellungen öffnen</b><small>Hintergrund, Apps, Fernbedienung, Bildschirmschoner</small></span><span class="chev">›</span></button>
+        <button class="row-btn focusable" id="lnHome" type="button"><span class="lbl"><b>Zum Startbildschirm</b><small>StreamTV bleibt im Hintergrund geöffnet</small></span><span class="chev">›</span></button>
+      </div>
+      <p class="group-foot">Der Launcher übernimmt die Akzentfarbe von StreamTV und zeigt „Weiterschauen“ direkt auf dem Startbildschirm. Updates für den Launcher findest du unter „System“.</p>
+      </div>
+
+      <!-- Darstellung -->
+      <div class="group-title">Darstellung</div>
       <div class="group">
         <div class="row-item"><div class="meta"><b>Bildschirmschoner</b><small>Serien-Plakate nach einer Weile ohne Eingabe (nicht während der Wiedergabe)</small></div>
           <div class="seg" id="saverSeg"><button class="focusable" data-saver="0" type="button">Aus</button><button class="focusable" data-saver="2" type="button">2 Min.</button><button class="focusable" data-saver="5" type="button">5 Min.</button><button class="focusable" data-saver="10" type="button">10 Min.</button></div>
@@ -286,6 +296,11 @@
             <button class="focusable" data-tab="wl" type="button">Watchlist</button>
           </div></div>
         <button class="switch focusable" id="swLite" type="button"><span class="lbl"><b>Effekte reduzieren</b><small>Weniger Unschärfe und Animationen – flüssiger auf älteren Fire-TV-Geräten</small></span><span class="knob"></span></button>
+      </div>
+
+      <!-- Allgemein -->
+      <div class="group-title">Allgemein</div>
+      <div class="group">
         <button class="switch focusable" id="swAuto" type="button"><span class="lbl"><b>Quellen beim Start aktualisieren</b><small>Wenn die letzte Aktualisierung über 6 Stunden her ist</small></span><span class="knob"></span></button>
         <button class="row-btn focusable" id="demoAdd" type="button"><span>Demo-Kanäle hinzufügen</span><span class="chev">›</span></button>
         <button class="row-btn danger focusable" id="resetAll" type="button"><span>Alles zurücksetzen</span><span class="chev">›</span></button>
@@ -379,6 +394,7 @@
 <script src="sport.js"></script>
 <script src="hero.js"></script>
 <script src="app.js"></script>
+<script src="settings-nav.js"></script>
 <script src="collections.js"></script>
 <script src="watchlist.js"></script>
 </body>

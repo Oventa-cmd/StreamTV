@@ -38,7 +38,7 @@
   --live:#ff453a;--ok:#4cd97b;--star:#ffd60a;--err:#ff6b6b;
   --pad:4.5%;--hdr:4.6rem;
 }
-/* Akzent-Varianten (Einstellungen → Allgemein → Akzentfarbe) */
+/* Akzent-Varianten (Einstellungen → Darstellung → Akzentfarbe) */
 html[data-accent=ice] {--accent:168,199,250}
 html[data-accent=rose]{--accent:244,170,190}
 html[data-accent=gold]{--accent:243,210,139}
@@ -221,6 +221,42 @@ input[data-locked]:focus::placeholder{color:rgba(255,255,255,.75)}
 #view-cats .switch .lbl{min-width:0}
 #view-cats .switch .lbl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #saverSeg{flex-wrap:wrap}
+
+/* ---- 6b. Einstellungen mit Bereichen: links Liste, rechts Inhalt (settings-nav.js) ---- */
+.settings.set2{max-width:1240px}
+.set-split{display:flex;gap:2.4rem;align-items:flex-start}
+.set-side{position:sticky;top:calc(var(--hdr) + .6rem);flex:0 0 16.5rem;max-height:calc(100vh - var(--hdr) - 1.2rem);display:flex;flex-direction:column;min-width:0}
+.set-side-title{font-size:2rem;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin:0 0 1rem .9rem}
+.set-cats{display:flex;flex-direction:column;gap:.18rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:.25rem;margin:-.25rem;
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 1.6rem),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 1.6rem),transparent);padding-bottom:1.6rem}
+.set-cats::-webkit-scrollbar{display:none}
+.set-cat{display:flex;align-items:center;gap:.85rem;width:100%;padding:.66rem 1rem;border-radius:var(--r);color:var(--mut);font-weight:500;text-align:left;
+  transition:background .25s var(--ease),color .2s,transform .3s var(--ease)}
+.set-cat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-cat .ico{width:1.3em;height:1.3em;flex:0 0 auto;opacity:.8}
+.set-cat:hover{color:var(--txt);background:var(--surface)}
+.set-cat.active{color:var(--txt);background:var(--surface2)}
+.set-cat.active .ico{opacity:1}
+.set-cat:focus{background:rgb(var(--accent));color:var(--ink);transform:scale(1.02)}
+.set-cat:focus .ico{opacity:1}
+.set-pane{flex:1 1 auto;min-width:0}
+.set-pane>.large-title,.set-pane .scat-dup{display:none}
+.set-pane .scat-dup+.group,.set-pane>.scat-on>.scat-dup+.group{margin-top:1.6rem}
+.set-head{font-size:1.45rem;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:.35rem 0 -.9rem 1rem}
+.set-pane>[data-scat]:not(.scat-on){display:none!important}
+.set-pane.scat-in>.scat-on,.set-pane.scat-in>.set-head{animation:scatIn .38s var(--ease) both}
+@keyframes scatIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+body.lite .set-pane.scat-in>*{animation:none}
+@media (max-width:720px){
+  .set-split{flex-direction:column;align-items:stretch;gap:.4rem}
+  .set-side{position:sticky;top:var(--hdr);z-index:6;flex:none;width:calc(100% + 2 * var(--pad));margin:0 calc(-1 * var(--pad));padding:.4rem var(--pad) .6rem;max-height:none;background:rgba(var(--bgr),.94)}
+  .set-side-title{font-size:1.7rem;margin:0 0 .6rem .2rem}
+  .set-cats{flex-direction:row;overflow-x:auto;gap:.45rem;padding:0;margin:0;-webkit-mask-image:none;mask-image:none}
+  .set-cat{width:auto;flex:0 0 auto;padding:.5rem .95rem;border-radius:var(--pill);background:var(--surface);gap:.5rem;font-size:.9rem}
+  .set-cat.active{background:rgb(var(--accent));color:var(--ink)}
+  .set-head{display:none}
+  .set-pane>.scat-on.group-title:first-of-type{margin-top:1rem}
+}
 
 /* ================= 7. Spotlight (Startseiten-Leiste / Karussell) ================= */
 #view-home{margin-top:calc(-1 * var(--hdr))}
