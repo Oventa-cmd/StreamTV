@@ -8,6 +8,11 @@
    ===================================================================== */
 const WEBX = window.StreamTVApp ? null : (() => {
   document.documentElement.classList.add('web');
+  // Windows-App (desktop/): kein Mixed-Content-/CORS-Block, VLC-Übergabe möglich
+  const DESK = window.StreamTVDesktop || null;
+  if (DESK) document.documentElement.classList.add('desktop');
+  let hasVlc = false;
+  if (DESK) DESK.vlcAvailable().then(v => { hasVlc = !!v; }, () => {});
   const ua = navigator.userAgent;
   const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -38,6 +43,9 @@ const WEBX = window.StreamTVApp ? null : (() => {
     let host = '';
     try { host = new URL(url, location.href).hostname; } catch (e) {}
     if (method !== 'GET' || !host || DIRECT.test(host) || host === location.hostname) return direct(method, url, opts);
+    // Windows-App: Anbieter direkt fragen (kein CORS), nur bei Fehler über den Proxy
+    if (DESK) return direct(method, url, opts).then(r => (r.status && r.status < 400) || !ACC.connected ? r : viaProxy(url, opts),
+      e => { if (ACC.connected) return viaProxy(url, opts); throw e; });
     return viaProxy(url, opts);
   };
 
@@ -55,7 +63,7 @@ const WEBX = window.StreamTVApp ? null : (() => {
   const hsSave = m => { try { localStorage.setItem(HS_KEY, JSON.stringify(m)); } catch (e) {} };
   const hostOf = url => { try { return new URL(url).host; } catch (e) { return ''; } };
   /** Seite über https, Stream über http → würde blockiert. */
-  const mixed = url => location.protocol === 'https:' && /^http:\/\//i.test(String(url));
+  const mixed = url => !DESK && location.protocol === 'https:' && /^http:\/\//i.test(String(url));
   /** server_info aus player_api.php merken (https-Port des Anbieters). */
   function noteServer(base, si) {
     const h = hostOf(base);
@@ -120,7 +128,7 @@ const WEBX = window.StreamTVApp ? null : (() => {
     .replace(/[^a-z0-9äöüß]+/gi, '').toLowerCase();
   /** FHD/HD-Variante eines UHD-Senders, falls der Browser kein HEVC kann. */
   function uhdAlt(ch, list) {
-    if (hevcOk || !ch || !isUhd(ch.name)) return null;
+    if (hevcOk || hasVlc || !ch || !isUhd(ch.name)) return null;   // Windows-App mit VLC: UHD dort abspielen
     const b = baseName(ch.name);
     if (!b) return null;
     const cands = (list || []).filter(c => c.id !== ch.id && c.src === ch.src && !isUhd(c.name) && baseName(c.name) === b);
@@ -154,6 +162,7 @@ const WEBX = window.StreamTVApp ? null : (() => {
     const btns = iOS
       ? `<a class="btn" href="${vlcLink(url)}">In VLC öffnen</a>
          <a class="btn" href="infuse://x-callback-url/play?url=${u}">In Infuse öffnen</a>`
+      : DESK ? `<button class="btn" type="button" data-vlc>In VLC abspielen</button>`
       : `<button class="btn" type="button" data-copy>Link für VLC kopieren</button>`;
     // Serie/Film: selbst als gesehen markieren (VLC meldet nichts zurück)
     let v = null; try { v = vod; } catch (x) {}
@@ -165,13 +174,20 @@ const WEBX = window.StreamTVApp ? null : (() => {
       if (e.target.closest('[data-done]')) { window.extDone && extDone(false); return; }
       if (e.target.closest('[data-next]')) { window.extDone && extDone(true); return; }
       if (e.target.closest('[data-retry]')) { clearBar(); try { retryNow(); } catch (x) {} }
+      if (e.target.closest('[data-vlc]')) {
+        let t = ''; try { t = vod ? [vod.show && (vod.show.name || vod.show.title), vod.ep && (vod.ep.title || vod.ep.name)].filter(Boolean).join(' – ') : ((byId(currentId) || {}).name || ''); } catch (x) {}
+        DESK.openVlc(url, t).then(ok => toast(ok ? 'In VLC geöffnet' : 'VLC nicht gefunden – bitte VLC installieren (videolan.org)'));
+      }
       if (e.target.closest('[data-copy]')) {
         try { navigator.clipboard.writeText(url).then(() => toast('Link kopiert – in VLC: Medien → Netzwerkstream öffnen')); } catch (x) {}
       }
     });
   }
   function failHint(url, name) {
-    if (!hevcOk && isUhd(name)) return 'UHD-Sender senden in HEVC (H.265) – das kann dieser Browser auf diesem PC nicht abspielen. Bitte die FHD- oder HD-Variante des Senders wählen';
+    if (!hevcOk && isUhd(name)) {
+      if (DESK) { showBar(url); return 'UHD-Sender senden in HEVC (H.265) – das kann die Grafikkarte hier nicht. „In VLC abspielen“ oder die FHD-Variante wählen'; }
+      return 'UHD-Sender senden in HEVC (H.265) – das kann dieser Browser auf diesem PC nicht abspielen. Bitte die FHD- oder HD-Variante des Senders wählen';
+    }
     const u = String(url).split('?')[0].toLowerCase();
     if (/\.(mkv|avi)$/.test(u)) {
       showBar(url);
@@ -182,10 +198,12 @@ const WEBX = window.StreamTVApp ? null : (() => {
       }
       return webkitOnly
         ? 'MKV kann Safari nicht abspielen, und der Anbieter bietet keine andere Variante an'
+        : DESK ? 'Dieses Format kann der eingebaute Player nicht abspielen – „In VLC abspielen“'
         : 'Dieses Format kann der Browser nicht abspielen (Tipp: Chrome oder Edge verwenden)';
     }
     // https-Anbieter, der für die Videos auf einen http-Server umleitet (Load-Balancer) – häufig bei Xtream.
     // Die Umleitung sieht die Seite nicht, Chrome blockiert sie still → gleiche Abhilfe wie bei http.
+    if (DESK) { showBar(url); return ''; }
     if (chromeLike && location.protocol === 'https:' && /^https:\/\/[^/]+\/(live|movie|series)\//i.test(url)) {
       showBar(url);
       return 'Stream blockiert – vermutlich leitet der Anbieter auf eine unverschlüsselte (http) Adresse um. Abhilfe: Schloss-Symbol links in der Adressleiste → Website-Einstellungen → „Unsichere Inhalte“ auf Zulassen → Seite neu laden';
@@ -247,6 +265,6 @@ const WEBX = window.StreamTVApp ? null : (() => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(setupUi, 0));
   else setTimeout(setupUi, 0);
 
-  return { iOS, touch, nativeHls, webkitOnly, streamUrl, engines, alt, failHint, fullscreen, handoff, mixed, secure, noteServer, worked, prefersHttp, hevcOk, uhdAlt };
+  return { desktop: !!DESK, iOS, touch, nativeHls, webkitOnly, streamUrl, engines, alt, failHint, fullscreen, handoff, mixed, secure, noteServer, worked, prefersHttp, hevcOk, uhdAlt };
 })();
 window.WEBX = WEBX;

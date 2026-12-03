@@ -1,0 +1,73 @@
+name: Windows-App (.exe)
+
+# Baut StreamTV als Windows-App (Electron) und legt sie im Release „desktop“ ab.
+# Die Oberfläche lädt die App live von GitHub Pages – eine neue .exe ist nur bei Änderungen in desktop/ nötig.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Abhängigkeiten
+        run: npm ci
+
+      - name: Version setzen
+        shell: bash
+        run: npm pkg set version=1.0.${{ github.run_number }}
+
+      - name: .exe bauen
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis portable --publish never
+
+      - name: Ergebnis
+        shell: bash
+        run: ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: StreamTV-Windows
+          path: desktop/dist/*.exe
+
+      - uses: softprops/action-gh-release@v2
+        if: github.event_name != 'pull_request'
+        with:
+          tag_name: desktop
+          name: StreamTV für Windows
+          body: |
+            **StreamTV als Windows-App** (Version 1.0.${{ github.run_number }})
+
+            - `StreamTV-Setup.exe` – installieren (Startmenü + Desktop-Verknüpfung)
+            - `StreamTV-Portable.exe` – ohne Installation starten
+
+            Windows zeigt beim ersten Start evtl. „Der Computer wurde durch Windows geschützt“ (App ist nicht signiert): **Weitere Informationen → Trotzdem ausführen**.
+          files: |
+            desktop/dist/StreamTV-Setup.exe
+            desktop/dist/StreamTV-Portable.exe
+          make_latest: false
+          overwrite_files: true

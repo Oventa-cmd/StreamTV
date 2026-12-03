@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+<title>StreamTV</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #000; color: #fff; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; text-align: center; }
+  h1 { font-size: 28px; font-weight: 600; margin: 0 0 10px; }
+  p { color: rgba(255,255,255,.65); margin: 0 0 28px; font-size: 16px; }
+  button { font: inherit; font-weight: 600; color: #000; background: #fff; border: 0; border-radius: 999px; padding: 12px 30px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid rgba(255,255,255,.5); outline-offset: 3px; }
+</style>
+</head>
+<body>
+  <div>
+    <h1>Keine Verbindung</h1>
+    <p>StreamTV ist gerade nicht erreichbar. Bitte Internetverbindung prüfen.</p>
+    <button id="retry" autofocus>Erneut versuchen</button>
+  </div>
+<script>
+  const u = new URLSearchParams(location.search).get('u');
+  const go = () => { if (u && /^https:\/\//.test(u)) location.href = u; };
+  document.getElementById('retry').addEventListener('click', go);
+  setInterval(() => { if (navigator.onLine) go(); }, 15000);
+</script>
+</body>
+</html>
