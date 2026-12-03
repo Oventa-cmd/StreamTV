@@ -109,6 +109,8 @@ const WEBX = window.StreamTVApp ? null : (() => {
   const webkitOnly = iOS || (nativeHls && /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua));
   /** Reihenfolge der Abspiel-Wege im Browser. alt-xyz = dieselbe Folge als .xyz beim Anbieter anfragen. */
   function engines(u) {
+    // Windows-App: Serien & Filme zuerst über ffmpeg (siehe unten), Chromes Player nur als Rückfall
+    if (rxBase && isVod() && !u.endsWith('.m3u8')) return ['remux', ...(/\.(mkv|avi)$/.test(u) ? ['native', 'alt-m3u8', 'hls', 'alt-mp4'] : ['native'])];
     // Safari: eingebauter HLS-Player. Chrome/Edge haben inzwischen auch einen, der aber MPEG-TS-Segmente
     // (Xtream) nicht lesen kann (DEMUXER_ERROR_COULD_NOT_PARSE) → dort zuerst hls.js
     if (u.endsWith('.m3u8')) return nativeHls && webkitOnly ? ['native', 'hls'] : ['hls', 'native'];
@@ -117,6 +119,78 @@ const WEBX = window.StreamTVApp ? null : (() => {
     return null;
   }
   const alt = (url, ext) => String(url).replace(/\.(mkv|avi)(\?|$)/i, '.' + ext + '$2');
+
+  /* ---------- Windows-App: Serien & Filme über ffmpeg (desktop/remux.js) ----------
+     Chromes Player hängt bei vielen Anbieter-Dateien („Puffern …“) und spielt keinen Dolby-Ton.
+     Die App lässt ffmpeg die Datei lesen und bekommt ein abspielbares MP4 ab einer Startzeit.
+     Damit Fortschritt, Spulen und Überspringen unverändert funktionieren, rechnet das <video>
+     hier currentTime/duration auf die ganze Folge um; Spulen außerhalb des Puffers = Neustart an der Stelle. */
+  const isVod = () => { try { return !!vod; } catch (e) { return false; } };
+  let rxBase = '';
+  if (DESK && DESK.remuxBase) DESK.remuxBase().then(b => { rxBase = b || ''; }, () => {});
+  const RX = { on: false, off: 0, dur: NaN, src: '', seekTo: null };
+  const MP = HTMLMediaElement.prototype;
+  const dCT = Object.getOwnPropertyDescriptor(MP, 'currentTime'), dDur = Object.getOwnPropertyDescriptor(MP, 'duration'),
+    dBuf = Object.getOwnPropertyDescriptor(MP, 'buffered');
+  function rxShim(v) {
+    if (v.__rx) return;
+    v.__rx = true;
+    Object.defineProperty(v, 'currentTime', {
+      configurable: true,
+      get() { const t = dCT.get.call(v); return RX.on ? (RX.seekTo != null ? RX.seekTo : RX.off + t) : t; },
+      set(x) {
+        if (!RX.on) return dCT.set.call(v, x);
+        x = Math.max(0, +x || 0);
+        if (isFinite(RX.dur)) x = Math.min(x, Math.max(0, RX.dur - 1));
+        const rel = x - RX.off, b = dBuf.get.call(v);
+        if (RX.seekTo == null) for (let i = 0; i < b.length; i++) if (rel >= b.start(i) && rel <= b.end(i) - 0.5) return dCT.set.call(v, rel);
+        rxOpen(v, x);
+      }
+    });
+    Object.defineProperty(v, 'duration', {
+      configurable: true,
+      get() { return RX.on && isFinite(RX.dur) ? RX.dur : dDur.get.call(v); }
+    });
+  }
+  function rxOpen(v, t) {
+    const play = !v.paused;
+    RX.off = t; RX.seekTo = t;
+    v.dispatchEvent(new Event('seeking'));
+    const done = () => {
+      v.removeEventListener('canplay', done);
+      if (RX.seekTo === t) { RX.seekTo = null; v.dispatchEvent(new Event('seeked')); }
+    };
+    v.addEventListener('canplay', done);
+    v.src = RX.src + '&t=' + t.toFixed(2);
+    if (play) { const r = v.play(); if (r && r.catch) r.catch(() => {}); }
+  }
+  /** Folge über ffmpeg starten. alive() = Wiedergabe noch gewollt (nicht umgeschaltet). */
+  async function rxStart(v, url, alive) {
+    const info = await DESK.remuxProbe(url);
+    if (!alive()) return;
+    if (!info || !info.video || !info.video.length) throw new Error('ffmpeg: keine Bildspur');
+    const vv = info.video[0];
+    const hevc = /hevc|h265/.test(vv.codec);
+    const mode = (hevc && !hevcOk) || !/h264|hevc|h265/.test(vv.codec) ? 'h264' : 'copy';
+    // Tonspur: zuletzt gewählte Sprache, sonst Deutsch, sonst die erste
+    let pref = '';
+    try { pref = String((trkPref() || {}).audio || '').toLowerCase(); } catch (e) {}
+    const au = info.audio || [];
+    const de = /^(de|ger|deu)$/;
+    const a = (pref && au.find(x => x.lang && pref.indexOf(x.lang) === 0)) || au.find(x => de.test(x.lang)) || au[0];
+    RX.src = rxBase + '&u=' + encodeURIComponent(url) + '&v=' + mode + (hevc && mode === 'copy' ? '&hevc=1' : '') +
+      '&vi=' + vv.index + (a ? '&a=' + a.index : '');
+    RX.dur = isFinite(info.dur) && info.dur > 0 ? info.dur : NaN;
+    RX.on = true; RX.off = 0; RX.seekTo = null;
+    rxShim(v);
+    v.src = RX.src + '&t=0';
+    const r = v.play(); if (r && r.catch) r.catch(() => {});
+  }
+  function rxStop() {
+    if (!RX.on) return;
+    RX.on = false; RX.seekTo = null; RX.off = 0;
+    try { DESK.remuxStop(); } catch (e) {}
+  }
 
   /* ---------- UHD-Sender (HEVC) ----------
      UHD/4K-Sender senden meist HEVC (H.265). Chrome kann das nur mit passender Hardware/Erweiterung –
@@ -265,6 +339,6 @@ const WEBX = window.StreamTVApp ? null : (() => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(setupUi, 0));
   else setTimeout(setupUi, 0);
 
-  return { desktop: !!DESK, iOS, touch, nativeHls, webkitOnly, streamUrl, engines, alt, failHint, fullscreen, handoff, mixed, secure, noteServer, worked, prefersHttp, hevcOk, uhdAlt };
+  return { rxStart, rxStop, desktop: !!DESK, iOS, touch, nativeHls, webkitOnly, streamUrl, engines, alt, failHint, fullscreen, handoff, mixed, secure, noteServer, worked, prefersHttp, hevcOk, uhdAlt };
 })();
 window.WEBX = WEBX;

@@ -9,6 +9,7 @@ const { app, BrowserWindow, ipcMain, shell, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn, execFile } = require('child_process');
+const remux = require('./remux');
 
 const START_URL = process.env.STREAMTV_URL || 'https://oventa-cmd.github.io/StreamTV/';
 
@@ -115,6 +116,12 @@ function findVlc() {
   });
 }
 
+// Serien & Filme über ffmpeg (siehe remux.js)
+let rxReady = null;
+ipcMain.handle('rx:base', async () => { if (rxReady) await rxReady; return remux.base(); });
+ipcMain.handle('rx:probe', (e, url) => remux.probe(String(url || '')));
+ipcMain.handle('rx:stop', () => remux.stop());
+
 ipcMain.handle('vlc:available', async () => !!(await findVlc()));
 ipcMain.handle('vlc:open', async (e, url, title) => {
   let u;
@@ -142,7 +149,8 @@ if (gotLock) app.whenReady().then(() => {
   // Nur Vollbild und Zwischenablage erlauben, sonst nichts (Kamera, Mikrofon, Standort …)
   const ok = new Set(['fullscreen', 'clipboard-sanitized-write', 'clipboard-read']);
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(ok.has(perm)));
+  if (remux.available()) rxReady = remux.start();
   createWindow();
 });
 
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => { remux.stop(); app.quit(); });

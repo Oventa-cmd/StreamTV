@@ -92,6 +92,7 @@ Windows warnt beim ersten Start evtl. („Der Computer wurde durch Windows gesch
 
 Vorteile gegenüber Chrome:
 - http-Streams laufen ohne „Unsichere Inhalte zulassen“ (kein Mixed-Content-Block); Anbieter-Abfragen gehen direkt statt über den Proxy (Proxy nur als Rückfall).
+- **Serien & Filme laufen über ein eingebautes ffmpeg** (wie der native Player auf dem TV): auch MKV, Dolby-Ton (AC3/EAC3, wird zu AAC) und Anbieter, bei denen Chrome endlos „Puffern“ zeigt. Spulen startet ffmpeg an der neuen Stelle; HEVC wird umgewandelt, wenn die Grafikkarte es nicht kann.
 - UHD/HEVC oder MKV, die der eingebaute Player nicht kann: Button **„In VLC abspielen“** startet den installierten VLC direkt (ohne VLC wie bisher automatisch die FHD-Variante).
 - Eigenes Fenster, F11 Vollbild, Fenstergröße wird gemerkt.
 
