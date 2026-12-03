@@ -638,22 +638,22 @@ video::cue{background:rgba(0,0,0,.65);font-family:Inter,sans-serif;font-size:1.0
 .epg-lbl{flex:0 0 auto;font-size:.64rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut2)}
 .epg-tm{flex:0 0 auto;font-variant-numeric:tabular-nums;color:var(--mut)}
 .osd-epg .osd-prog{margin:.35rem 0}
-/* --- Serien & Filme: schwebende Glas-Leiste mit Zeitleiste --- */
+/* --- Serien & Filme: Bedienelemente direkt auf dem Bild, dezenter Verlauf von unten (kein Panel) --- */
 .vosd{position:absolute;inset:0;z-index:1;pointer-events:none;transition:opacity .4s var(--ease)}
 .vosd.hide{opacity:0}
-.vosd::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.6) 0%,transparent 34%),linear-gradient(to bottom,rgba(0,0,0,.45),transparent 20%);transition:background .4s}
-.vosd.paused::before{background:linear-gradient(to top,rgba(0,0,0,.7) 0%,rgba(0,0,0,.3) 45%,rgba(0,0,0,.25) 100%)}
-.v-center{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:4.6rem;height:4.6rem;border-radius:50%;display:grid;place-items:center;font-size:0;
-  background:rgba(var(--glass-tint),.5);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));animation:pop .3s var(--ease)}
-.v-center::before{content:"";width:1.2rem;height:1.5rem;border-left:.42rem solid #fff;border-right:.42rem solid #fff}
+.vosd::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.82) 0%,rgba(0,0,0,.42) 18%,rgba(0,0,0,.12) 32%,transparent 42%),linear-gradient(to bottom,rgba(0,0,0,.5),transparent 22%)}
+.vosd.paused::before{background:linear-gradient(to top,rgba(0,0,0,.85) 0%,rgba(0,0,0,.45) 22%,rgba(0,0,0,.18) 45%,rgba(0,0,0,.18) 100%)}
+/* Pause-Anzeige: zwei schlanke Balken ohne Kreis, nur weicher Schatten */
+.v-center{position:absolute;left:50%;top:46%;width:3.2rem;height:3.2rem;margin:-1.6rem 0 0 -1.6rem;font-size:0;display:flex;justify-content:center;gap:.8rem;
+  filter:drop-shadow(0 2px 10px rgba(0,0,0,.55));animation:vPause .35s var(--ease)}
+.v-center::before,.v-center::after{content:"";width:.55rem;height:100%;border-radius:.3rem;background:rgba(255,255,255,.92)}
 .v-center:empty{display:none}
+@keyframes vPause{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 .v-top{position:absolute;top:1.3rem;right:var(--pad);pointer-events:auto;display:flex;gap:.5rem}
 .v-head{position:absolute;top:1.4rem;left:var(--pad);right:calc(var(--pad) + 8rem);pointer-events:none;min-width:0}
 .v-head b{display:block;font-size:1.25rem;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 14px rgba(0,0,0,.5)}
 .v-head small{display:block;color:rgba(255,255,255,.75);font-size:.88rem;margin-top:.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.v-bottom{position:absolute;left:var(--pad);right:var(--pad);bottom:1.4rem;pointer-events:auto;padding:.85rem 1.1rem .7rem;border-radius:var(--r-lg);
-  background:rgba(var(--glass-tint),.55);border:1px solid var(--glass-line);box-shadow:var(--glass-hi),0 18px 50px rgba(0,0,0,.45);
-  -webkit-backdrop-filter:blur(var(--blur-bg)) saturate(150%);backdrop-filter:blur(var(--blur-bg)) saturate(150%)}
+.v-bottom{position:absolute;left:var(--pad);right:var(--pad);bottom:1.6rem;pointer-events:auto;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .v-row{display:flex;align-items:center;gap:.9rem}
 .v-cur,.v-rem{flex:0 0 auto;min-width:3.4rem;font-weight:500;font-size:.8rem;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.85)}
 .v-rem{text-align:right}
@@ -673,7 +673,10 @@ video::cue{background:rgba(0,0,0,.65);font-family:Inter,sans-serif;font-size:1.0
   background:var(--glass-strong);border:1px solid var(--glass-line)}
 .v-bubble small{color:var(--mut);font-weight:500;margin-left:.4rem}
 .vosd.scrub .v-bubble{display:block}
-.v-btns{display:flex;align-items:center;gap:1rem;margin-top:.55rem}
+.v-btns{display:flex;align-items:center;gap:1rem;margin-top:.8rem}
+.v-btns svg{filter:drop-shadow(0 1px 4px rgba(0,0,0,.5))}
+.vb.sel{text-shadow:none}
+.vb.sel svg{filter:none}
 .v-grp{display:flex;gap:.25rem;flex:0 0 auto;align-items:center}
 .v-grp.right{margin-left:auto}
 .v-title{flex:1;min-width:0;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
@@ -998,14 +1001,14 @@ html.ios input,html.ios textarea{font-size:max(16px,1rem)}
 html:not(.web) *,html:not(.web) *::before,html:not(.web) *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html:not(.web) header.scrolled{background:rgba(18,18,20,.96)}
 html:not(.web) .tabbar{background:rgba(44,44,48,.94)}
-html:not(.web) :is(#osd,.v-bottom,.pmenu,.clist,#toast,#status,.remind,.ctx-box,.ip-list){background:rgba(30,30,33,.95)}
-html:not(.web) :is(.btn,.skip,.hero-arrow,.hero-gear,.v-top .vb,.v-center,.hb-meta span){background:rgba(58,58,62,.92)}
+html:not(.web) :is(#osd,.pmenu,.clist,#toast,#status,.remind,.ctx-box,.ip-list){background:rgba(30,30,33,.95)}
+html:not(.web) :is(.btn,.skip,.hero-arrow,.hero-gear,.v-top .vb,.hb-meta span){background:rgba(58,58,62,.92)}
 html:not(.web) :is(.btn.primary,.btn:focus,.skip.sel){background:rgb(var(--accent))}
 html:not(.web) .tile:not(.more):not(.skeleton):not(.ev) .art::before,html:not(.web) .ep-play{background-color:rgba(20,20,22,.7)}
 /* „Effekte reduzieren“ */
 body.lite *,body.lite *::before,body.lite *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.08s!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-body.lite :is(header.scrolled,.tabbar,#osd,.v-bottom,.pmenu,.clist,#toast,#status,.ip-list,.remind,.ctx-box){background:rgba(24,24,27,.97)}
+body.lite :is(header.scrolled,.tabbar,#osd,.pmenu,.clist,#toast,#status,.ip-list,.remind,.ctx-box){background:rgba(24,24,27,.97)}
 body.lite :is(.btn,.skip){background:rgba(58,58,62,.95)}
 body.lite :is(.btn.primary,.btn:focus,.skip.sel){background:rgb(var(--accent))}
 body.lite .sv-bg{filter:brightness(.4)}
@@ -1014,7 +1017,7 @@ body.lite .hero-bg.show{animation:none;transform:none}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 @media (prefers-reduced-transparency:reduce){
-  :is(header.scrolled,.tabbar,#osd,.v-bottom,.pmenu,.clist,#toast,#status,.ip-list,.btn,.skip,.ctx-box,.remind){-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(24,24,27,.97)}
+  :is(header.scrolled,.tabbar,#osd,.pmenu,.clist,#toast,#status,.ip-list,.btn,.skip,.ctx-box,.remind){-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(24,24,27,.97)}
   :is(.btn.primary,.btn:focus,.skip.sel){background:rgb(var(--accent))}
 }
 /* Tastatur im Browser: sichtbarer Fokus auch für Links */
