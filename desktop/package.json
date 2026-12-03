@@ -18,10 +18,10 @@
   "build": {
     "appId": "io.github.oventa-cmd.streamtv",
     "productName": "StreamTV",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "offline.html", "build/icon.png"],
+    "directories": { "output": "dist", "buildResources": "res" },
+    "files": ["main.js", "preload.js", "offline.html", "res/icon.png"],
     "win": {
-      "icon": "build/icon.png",
+      "icon": "res/icon.png",
       "target": ["nsis", "portable"]
     },
     "nsis": {

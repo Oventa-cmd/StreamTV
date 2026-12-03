@@ -43,7 +43,7 @@ function createWindow() {
     ...(st.bounds || {}),
     backgroundColor: '#000000',
     title: 'StreamTV',
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    icon: path.join(__dirname, 'res', 'icon.png'),
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
