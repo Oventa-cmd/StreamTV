@@ -163,6 +163,12 @@ const WEBX = window.StreamTVApp ? null : (() => {
         ? 'MKV kann Safari nicht abspielen, und der Anbieter bietet keine andere Variante an'
         : 'Dieses Format kann der Browser nicht abspielen (Tipp: Chrome oder Edge verwenden)';
     }
+    // https-Anbieter, der für die Videos auf einen http-Server umleitet (Load-Balancer) – häufig bei Xtream.
+    // Die Umleitung sieht die Seite nicht, Chrome blockiert sie still → gleiche Abhilfe wie bei http.
+    if (chromeLike && location.protocol === 'https:' && /^https:\/\/[^/]+\/(live|movie|series)\//i.test(url)) {
+      showBar(url);
+      return 'Stream blockiert – vermutlich leitet der Anbieter auf eine unverschlüsselte (http) Adresse um. Abhilfe: Schloss-Symbol links in der Adressleiste → Website-Einstellungen → „Unsichere Inhalte“ auf Zulassen → Seite neu laden';
+    }
     if (mixed(url)) {
       if (!iOS) showBar(url);
       return chromeLike
