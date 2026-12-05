@@ -3669,6 +3669,14 @@ function navigate(dir) {
     const ahead = inRes.some(el => { const r = el.getBoundingClientRect(); return dir === 'ArrowUp' ? r.bottom <= c.top + 2 : r.top >= c.bottom - 2; });
     if (ahead) pool0 = inRes;
   }
+  // Einstellungen: ▲▼ rechts bleibt rechts – die Bereichsliste links liegt sonst oft näher
+  // als die nächste Einstellung (z. B. „Jetzt herunterladen & installieren“ unter „Jetzt prüfen“)
+  const spane = vert && !sheetOpen && cur.closest('.set-pane');
+  if (spane) {
+    const inP = all.filter(el => spane.contains(el));
+    const ahead = inP.some(el => { const r = el.getBoundingClientRect(); return dir === 'ArrowUp' ? r.bottom <= c.top + 2 : r.top >= c.bottom - 2; });
+    pool0 = ahead ? inP : all.filter(el => !el.closest('.set-side'));
+  }
   // Folgenliste: ▲▼ bleibt bei den Folgen, solange es in der Richtung noch welche gibt
   // (die oben stehende Staffel-Leiste liegt sonst manchmal näher als die Folge darüber)
   const epl = vert && sheetOpen && cur.closest('.ep-list');
