@@ -22,7 +22,7 @@ const WEBX = window.StreamTVApp ? null : (() => {
   const nativeHls = !!probe.canPlayType('application/vnd.apple.mpegurl');
 
   // Diese Dienste erlauben Browser-Zugriffe selbst – alles andere (IPTV-Anbieter) über den Proxy
-  const DIRECT = /(^|\.)(supabase\.co|themoviedb\.org|tmdb\.org|theintrodb\.org|github\.com|githubusercontent\.com|openligadb\.de|thesportsdb\.com|jolpi\.ca|pulselive\.com|mux\.dev)$/i;
+  const DIRECT = /(^|\.)(supabase\.co|themoviedb\.org|tmdb\.org|theintrodb\.org|github\.com|githubusercontent\.com|openligadb\.de|thesportsdb\.com|omdbapi\.com|jolpi\.ca|pulselive\.com|mux\.dev)$/i;
   const PROXY = '/functions/v1/relay';
 
   const direct = request;   // aus tmdb.js

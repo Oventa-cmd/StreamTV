@@ -652,7 +652,9 @@ function renderWlGroup() {
     </div><div class="form-actions"><button class="btn primary small focusable" id="wlLogin" type="button">Anmelden</button></div>`;
   }
   html += `<div class="form-grid"><input class="focusable field" id="tmdbKey" placeholder="Eigener TMDB-Schlüssel (optional)" value="${esc(own)}" autocomplete="off" /></div>
-    <div class="form-actions"><button class="btn small focusable" id="tmdbSave" type="button">Schlüssel speichern</button></div>`;
+    <div class="form-actions"><button class="btn small focusable" id="tmdbSave" type="button">Schlüssel speichern</button></div>
+    <div class="form-grid"><input class="focusable field" id="omdbKey" placeholder="OMDb-Schlüssel für IMDb, Rotten Tomatoes, Metacritic (optional)" value="${esc((state.settings.omdbKey || '').trim())}" autocomplete="off" /></div>
+    <div class="form-actions"><button class="btn small focusable" id="omdbSave" type="button">OMDb-Schlüssel speichern</button></div>`;
   const active = document.activeElement && document.activeElement.closest && document.activeElement.closest('#wlGroup');
   if (active && document.activeElement.tagName === 'INPUT') return; // Eingabe nicht unterbrechen
   $('#wlGroup').innerHTML = html;
@@ -919,6 +921,78 @@ async function openSheet(key) {
     try { const d = await TM.details(p.type, p.id); if (sheetOpen && !ip) renderSheet(p, d); } catch (e) {}
   }
 }
+/* ---------- Film-Bewertung: eigene Sterne (1–5) + Bewertungen anderer Anbieter ---------- */
+const RATE = {
+  omdb: {},   // imdb-ID → { at, r: [{ src, v }] } (nur im Speicher, spart Abrufe)
+  /** Eigene Sterne: StreamTV-Einstellungen (lokal + Geräte-Sync); sonst die Bewertung aus der Watchlist (1–10 → 1–5). */
+  get(p) {
+    const k = p.type + ':' + p.id, own = (state.settings.myStars || {})[k];
+    if (own >= 1 && own <= 5) return own;
+    const o = WL.connected ? WL.item(p.type, p.id) : null, r = o && Number(o.rating);
+    return r ? Math.max(1, Math.round(r / 2)) : 0;
+  },
+  set(p, v) {
+    const k = p.type + ':' + p.id, m = Object.assign({}, state.settings.myStars || {});
+    if (v) m[k] = v; else delete m[k];
+    state.settings.myStars = m; persist();
+    // Steht der Film auf der Watchlist, dort mitziehen – so bleibt der Watchlist-Reiter gleich
+    if (WL.connected && WL.item(p.type, p.id)) WL.setRating(p.type, p.id, v ? v * 2 : null).then(() => { if (typeof WLV !== 'undefined') WLV.changed(); }).catch(() => {});
+  },
+  starsHTML(p) {
+    const r = this.get(p);
+    return `<div class="my-stars" role="group" aria-label="Deine Bewertung"><span class="my-l">Deine Bewertung</span>${[1, 2, 3, 4, 5].map(i =>
+      `<button class="star focusable ${r >= i ? 'full' : ''}" id="mystar-${i}" data-mystar="${i}" data-ipk="star${i}" type="button" aria-pressed="${r === i}" aria-label="${i} ${i === 1 ? 'Stern' : 'Sterne'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>`).join('')}</div>`;
+  },
+  bind(p, d) {
+    const box = $('#sheetInner .my-stars');
+    // Fernbedienung: Sterne sind das letzte Bedienelement – dabei die Besetzung darunter mit ins Bild holen
+    const sec = $('#sheetInner .dt-sec');
+    if (box && sec) box.addEventListener('focusin', () => sheetScrollToEl($('#sheetInner'), sec));
+    if (box) box.addEventListener('click', e => {
+      const b = e.target.closest('[data-mystar]');
+      if (!b) return;
+      e.stopPropagation();
+      const i = Number(b.dataset.mystar), v = this.get(p) === i ? 0 : i;   // gleichen Stern nochmal = Bewertung löschen
+      this.set(p, v);
+      box.querySelectorAll('[data-mystar]').forEach(x => { const n = Number(x.dataset.mystar); x.classList.toggle('full', v >= n); x.setAttribute('aria-pressed', String(v === n)); });
+      toast(v ? `${v} ${v === 1 ? 'Stern' : 'Sterne'} für „${p.title}“` : 'Bewertung entfernt');
+    });
+  },
+  /** Bewertungs-Plaketten: TMDB immer, IMDb/Rotten Tomatoes/Metacritic über OMDb (mit Schlüssel). */
+  extHTML(p, d) {
+    const out = [];
+    const tm = (d && Number(d.vote_average)) || p.vote || 0;
+    const imdb = d && (d.imdb_id || (d.external_ids && d.external_ids.imdb_id));
+    const o = imdb && this.omdb[imdb];
+    if (o) for (const x of o.r) out.push(`<span class="rt rt-${x.src}"><b>${{ imdb: 'IMDb', rt: 'Rotten Tomatoes', mc: 'Metacritic' }[x.src]}</b>${esc(x.v)}</span>`);
+    if (tm > 0) out.push(`<span class="rt rt-tmdb"><b>TMDB</b>${tm.toFixed(1).replace('.', ',')}</span>`);
+    if (!out.length) return '';
+    return `<div class="rt-row" aria-label="Bewertungen">${out.join('')}</div>`;
+  },
+  okey() { return (state.settings.omdbKey || '').trim(); },
+  /** OMDb nachladen (einmal je Film und Sitzung), danach Kopf neu zeichnen. */
+  ensure(p, d) {
+    const key = this.okey(), imdb = d && (d.imdb_id || (d.external_ids && d.external_ids.imdb_id));
+    if (!key || !imdb || this.omdb[imdb]) return;
+    this.omdb[imdb] = { at: Date.now(), r: [] };
+    request('GET', `https://www.omdbapi.com/?i=${encodeURIComponent(imdb)}&apikey=${encodeURIComponent(key)}`, { timeout: 10000 }).then(r => {
+      const j = JSON.parse(r.text || '{}');
+      if (j.Response === 'False') { if (/invalid api key/i.test(j.Error || '')) toast('OMDb-Schlüssel ungültig'); return; }
+      const res = [];
+      if (j.imdbRating && j.imdbRating !== 'N/A') res.push({ src: 'imdb', v: j.imdbRating.replace('.', ',') });
+      for (const x of j.Ratings || []) {
+        if (x.Source === 'Rotten Tomatoes') res.push({ src: 'rt', v: x.Value });
+        if (x.Source === 'Metacritic') res.push({ src: 'mc', v: x.Value.replace('/100', '') });
+      }
+      this.omdb[imdb].r = res;
+      if (!res.length || !sheetOpen) return;
+      if (ip) { if (ip.p === p && ip.status === 'show') renderIptv(); return; }
+      if (!$(`#sheetInner [data-iptv="${p.type}:${p.id}"]`)) return;   // inzwischen anderer Titel offen
+      const row = $('#sheetInner .rt-row'), html = this.extHTML(p, d);
+      if (row) row.outerHTML = html; else { const m = $('#sheetInner .dt-main .meta'); if (m) m.insertAdjacentHTML('afterend', html); }
+    }).catch(() => { delete this.omdb[imdb]; });
+  }
+};
 /** Besetzung als runde Porträts (TMDB, nur Darsteller mit Foto). */
 function castHTML(d) {
   const c = d && d.cast;
@@ -941,10 +1015,35 @@ function renderSheet(p, d) {
   const focusedId = document.activeElement && document.activeElement.id;
   const poster = (d && d.poster_path) || p.poster;
   $('#sheet').classList.add('detail');
+  const mv = p.type === 'movie';   // Film: Streaming-Stil wie die Serie beim Anbieter (Kopf mit Hintergrundbild, ohne Plakat)
+  $('#sheet').classList.toggle('mv', mv);
+  if (d) RATE.ensure(p, d);
+  if (mv) {
+    $('#sheetInner').innerHTML = `<div class="dt">${bd ? `<div class="ip-bd" style="background-image:url('${TM.IMG}w1280${bd}')"></div>` : ''}<div class="dt-main">
+    <div class="ip-head">
+      <div class="eyebrow">Film${p.reason ? ' · ' + esc(p.reason) : ''}${wlLbl ? `<span class="wl-tag">${wlLbl}</span>` : ''}</div>
+      ${logo ? `<img class="ep-logo" src="${TM.IMG}w500${logo}" alt="${esc(p.title)}">` : `<h1>${esc(p.title)}</h1>`}
+      <div class="meta">${esc([p.year || null, seasons, genres.join(', ') || null].filter(Boolean).join(' · '))}</div>
+      ${RATE.extHTML(p, d)}
+      ${typeof COL !== 'undefined' ? COL.hintHTML(null, p) : ''}
+      <p class="ep-ov">${esc((d && d.overview) || p.overview || 'Keine Beschreibung vorhanden.')}</p>
+      ${prov.length ? `<div class="prov">${prov.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}
+      <div class="btn-row">
+        <button class="btn primary focusable" id="shIptv" data-iptv="${key}">${ICO.x('play')}Beim Anbieter ansehen</button>
+        ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? ICO.x('check') + 'Watchlist' : ICO.x('plus') + 'Watchlist'}</button>` : ''}
+        <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>
+        <button class="btn round focusable" id="shClose" aria-label="Schließen" title="Schließen">${ICO.x('close')}</button>
+      </div>
+      ${RATE.starsHTML(p)}
+    </div>
+    ${d && d.cast && d.cast.length ? `<div class="dt-sec"><h3>Besetzung</h3>${castHTML(d)}</div>` : ''}</div></div>`;
+    RATE.bind(p, d);
+  } else
   $('#sheetInner').innerHTML = `<div class="dt"><div class="dt-poster"><span class="ini">${esc(initials(p.title))}</span>${poster ? `<img src="${TM.IMG}w500${esc(poster)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div><div class="dt-main">
     ${logo ? `<img class="logo-img" src="${TM.IMG}w500${logo}" alt="">` : `<h1>${esc(p.title)}</h1>`}
     ${p.reason || wlLbl ? `<div class="reason">${esc(p.reason && !(wlLbl && wlLbl.includes(p.reason)) ? p.reason : '')}${wlLbl ? `<span class="wl-tag">${wlLbl}</span>` : ''}</div>` : ''}
     <div class="meta">${esc(meta)}</div>
+    ${RATE.extHTML(p, d)}
     ${typeof COL !== 'undefined' ? COL.hintHTML(null, p) : ''}
     <p class="ov">${esc((d && d.overview) || p.overview || 'Keine Beschreibung vorhanden.')}</p>
     ${prov.length ? `<div class="prov">${prov.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}
@@ -955,7 +1054,7 @@ function renderSheet(p, d) {
       <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>
       <button class="btn round focusable" id="shClose" aria-label="Schließen" title="Schließen">${ICO.x('close')}</button>
     </div>${typeof WLV !== 'undefined' ? WLV.panelHTML(p, d) : ''}</div></div>`;
-  if (typeof WLV !== 'undefined') WLV.bind(p, d);
+  if (!mv && typeof WLV !== 'undefined') WLV.bind(p, d);
   const add = $('#shAdd');
   if (add) add.onclick = async () => {
     if (add.dataset.busy) return;
@@ -987,7 +1086,7 @@ function closeSheet(fromPop) {
     if (!fromPop) { const j = overlays.lastIndexOf('sheet'); if (j >= 0) overlays.splice(j, 1); skipPops++; history.go(-2); fromPop = true; }
   }
   sheetOpen = false;
-  $('#sheet').classList.remove('detail');
+  $('#sheet').classList.remove('detail', 'mv');
   if (spSheet) { spSheet = null; $('#sheet').classList.remove('sport'); }
   $('#sheet').classList.remove('open');
   if (!fromPop) popOverlay('sheet');
@@ -1169,12 +1268,14 @@ function renderIptv(focusResume) {
       <div class="eyebrow">${film ? 'Film' : 'Serie'} · bei deinem Anbieter${wlTag}</div>
       ${logo ? `<img class="ep-logo" src="${TM.IMG}w500${logo}" alt="">` : `<h1>${esc(p.title)}</h1>`}
       <div class="meta ${ip.status === 'error' ? 'err' : ''}">${esc(sub)}</div>
+      ${ip.status === 'show' ? RATE.extHTML(p, d) : ''}
       ${ip.status === 'show' && typeof COL !== 'undefined' ? COL.hintHTML(hit && hit.it, p) : ''}
       ${ov ? `<p class="ep-ov">${esc(ov)}</p>` : ''}
-      <div class="btn-row">${btns.join('')}</div>
+      <div class="btn-row">${btns.join('')}${ip.status === 'show' && p.id > 0 ? RATE.starsHTML(p) : ''}</div>
       ${ip.status === 'show' ? castHTML(d) : ''}
     </div>
     <div class="ip-body">${body}</div></div></div>`;
+  if (ip.status === 'show' && p.id > 0) { RATE.bind(p, d); if (d) RATE.ensure(p, d); }
   const sb = box.querySelector('.ep-seasons'), sa = sb && sb.querySelector('.ep-season.active');   // Staffel-Leiste: aktive Staffel sichtbar
   if (sa && sb.scrollWidth > sb.clientWidth) sb.scrollLeft = sa.offsetLeft - (sb.clientWidth - sa.offsetWidth) / 2;
   if (ip.status === 'show' && !ip.d && p.id > 0 && !ip.dBusy && TM.key()) {   // Beschreibung & Logo nachladen
@@ -3881,6 +3982,10 @@ document.addEventListener('click', e => {
   if (t.closest('#wlLogin')) return wlLogin();
   if (t.closest('#wlLogout')) { WL.logout(); TM.clear(); renderSettings(); loadDiscover(true); toast('Abgemeldet'); return; }
   if (t.closest('#wlReload')) { toast('Lade Empfehlungen …'); loadDiscover(true); return; }
+  if (t.closest('#omdbSave')) {
+    state.settings.omdbKey = $('#omdbKey').value.trim(); persist(); RATE.omdb = {};
+    toast(state.settings.omdbKey ? 'OMDb-Schlüssel gespeichert' : 'OMDb-Schlüssel entfernt'); return;
+  }
   if (t.closest('#tmdbSave')) {
     state.settings.tmdbKey = $('#tmdbKey').value.trim(); persist(); TM.clear();
     toast(state.settings.tmdbKey ? 'TMDB-Schlüssel gespeichert' : 'Eigener Schlüssel entfernt');
@@ -4511,6 +4616,7 @@ async function importConfig(text) {
     try { await WL.login(cfg.WATCHLIST_EMAIL, cfg.WATCHLIST_PASSWORT); TM.clear(); loadDiscover(true); SYNC.run(true); done.push('Watchlist angemeldet'); }
     catch (e) { done.push('Watchlist: ' + e.message); }
   }
+  if (cfg.OMDB_KEY) { state.settings.omdbKey = cfg.OMDB_KEY; persist(); RATE.omdb = {}; done.push('OMDb-Schlüssel gespeichert'); }
   if (cfg.TMDB_KEY) { state.settings.tmdbKey = cfg.TMDB_KEY; persist(); TM.clear(); loadDiscover(true); done.push('TMDB-Schlüssel gespeichert'); }
   renderSettings();
   toast(done.length ? done.join(' · ') : 'Keine Zugangsdaten in zugang.txt gefunden');
