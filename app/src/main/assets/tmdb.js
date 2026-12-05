@@ -514,7 +514,7 @@ const TM = {
   async details(type, id) {
     const k = type + ':' + id;
     if (this.details_[k]) return this.details_[k];
-    const d = await this.get(`/${type}/${id}`, { append_to_response: 'images,watch/providers,credits', include_image_language: 'de,en,null' });
+    const d = await this.get(`/${type}/${id}`, { append_to_response: 'images,watch/providers,credits,external_ids', include_image_language: 'de,en,null' });
     // Besetzung: nur die ersten Darsteller mit Foto behalten (Rest der Credits verwerfen, spart Speicher)
     d.cast = ((d.credits && d.credits.cast) || []).filter(c => c.profile_path).slice(0, 12).map(c => ({ n: c.name, r: c.character || '', img: c.profile_path }));
     delete d.credits;
