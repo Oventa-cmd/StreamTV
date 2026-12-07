@@ -159,7 +159,7 @@ const HB = {
   /* ---------- Trailer (nur Web, nur in gewählten Kategorien) ---------- */
   trailerWanted(s) {
     const f = this.cfg();
-    if (!f.trailer || !document.documentElement.classList.contains('web') || !s.tm || matchMedia('(max-width:700px)').matches) return false;
+    if (!f.trailer || !s.tm || matchMedia('(max-width:700px)').matches || (typeof TR !== 'undefined' && (TR.fs.open || TR.pvH || TR.hv.h))) return false;
     const t = this.terms(f.trailerCats);
     if (!t.length) return true;
     const hay = (s.genres.join(' ') + ' ' + (s.group || '')).toLowerCase();
@@ -183,7 +183,7 @@ const HB = {
     // erst nach kurzer Pause starten, damit beim schnellen Blättern nichts lädt
     this.trailerT = setTimeout(() => {
       if (heroItems[heroIdx] !== s) return;
-      box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(key)}&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" tabindex="-1" title="Trailer"></iframe>`;
+      box.innerHTML = `<iframe src="${esc(TR.src(key, { mute: true, loop: true }))}" allow="autoplay; encrypted-media" tabindex="-1" title="Trailer"></iframe>`;
       requestAnimationFrame(() => box.classList.add('show'));
     }, 2500);
   }
@@ -308,7 +308,7 @@ function heroCfgHTML() {
       ${row('Kategorien', 'Nur Katalog-Titel aus diesen Gruppen, kommagetrennt (z. B. „DE, Action“)', field('cats', f.cats, 'alle'))}
       ${row('Genre', 'z. B. „Komödie, Krimi“', field('genre', f.genre, 'alle'))}
       ${row('Ab Jahr', null, field('yearMin', f.yearMin || '', 'alle'))}
-      <button class="switch focusable ${f.trailer ? 'on' : ''}" type="button" data-hcfg="trailer" data-v="${f.trailer ? 0 : 1}"><span class="lbl"><b>Trailer abspielen</b><small>Nur im Browser (nicht auf dem TV/Handy), stumm; sonst Standbild</small></span><span class="knob"></span></button>
+      <button class="switch focusable ${f.trailer ? 'on' : ''}" type="button" data-hcfg="trailer" data-v="${f.trailer ? 0 : 1}"><span class="lbl"><b>Trailer abspielen</b><small>Stumm im Hintergrund (nicht auf dem Handy); sonst Standbild</small></span><span class="knob"></span></button>
       ${f.trailer ? row('Trailer nur bei', 'Genres/Kategorien, kommagetrennt – leer = immer', field('trailerCats', f.trailerCats, 'alle')) : ''}
     </div>
     <div class="btn-row hb-cfg-acts">
