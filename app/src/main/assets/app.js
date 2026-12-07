@@ -1013,7 +1013,8 @@ function renderSheet(p, d) {
   const genres = d ? TM.genres(d).slice(0, 3) : [];
   const seasons = d && d.number_of_seasons ? `${d.number_of_seasons} Staffel${d.number_of_seasons > 1 ? 'n' : ''}`
     : d && d.runtime ? `${Math.floor(d.runtime / 60) ? Math.floor(d.runtime / 60) + ' Std. ' : ''}${d.runtime % 60} Min.` : null;
-  const meta = [TM.info(p), seasons, genres.join(', ') || null].filter(Boolean).join(' · ');
+  // ohne „★ x,x“: die TMDB-Bewertung steht schon als Plakette darunter (RATE.extHTML)
+  const meta = [p.type === 'tv' ? 'Serie' : 'Film', p.year || null, seasons, genres.join(', ') || null].filter(Boolean).join(' · ');
   const prov = d ? TM.providersDE(d) : [];
   const onList = WL.connected && WL.keys().has(key);
   const wlo = onList ? WL.item(p.type, p.id) : null;
@@ -1054,14 +1055,14 @@ function renderSheet(p, d) {
     ${typeof COL !== 'undefined' ? COL.hintHTML(null, p) : ''}
     <p class="ov">${esc((d && d.overview) || p.overview || 'Keine Beschreibung vorhanden.')}</p>
     ${prov.length ? `<div class="prov">${prov.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}
-    ${castHTML(d)}
     <div class="btn-row">
       <button class="btn primary focusable" id="shIptv" data-iptv="${key}">${ICO.x('play')}Beim Anbieter ansehen</button>
       ${TR.btnHTML(key, p.title)}
       ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? ICO.x('check') + 'Watchlist' : ICO.x('plus') + 'Watchlist'}</button>` : ''}
       <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>
       <button class="btn round focusable" id="shClose" aria-label="Schließen" title="Schließen">${ICO.x('close')}</button>
-    </div>${typeof WLV !== 'undefined' ? WLV.panelHTML(p, d) : ''}</div></div>`;
+    </div>
+    ${castHTML(d)}${typeof WLV !== 'undefined' ? WLV.panelHTML(p, d) : ''}</div></div>`;
   if (!mv && typeof WLV !== 'undefined') WLV.bind(p, d);
   const add = $('#shAdd');
   if (add) add.onclick = async () => {

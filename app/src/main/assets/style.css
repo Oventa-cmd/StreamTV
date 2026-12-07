@@ -1112,6 +1112,27 @@ a:focus-visible{box-shadow:0 0 0 2px rgb(var(--accent));border-radius:.3rem}
   .dt-sec .cast-p{width:5.4rem}.dt-sec .cast-p .ph{width:4.9rem;height:4.9rem}
 }
 
+.sheet .dt-main>.btn-row+.cast{margin-top:1.3rem}
+/* Serie/Film-Detail mit Plakat (TMDB/Watchlist) auf dem Fernseher: alles bis zu den Knöpfen auf einen Bildschirm, Titel nie abgeschnitten */
+@media (max-height:600px) and (min-width:701px){
+  .sheet.detail:not(.mv):not(.iptv) .inner{padding:1.3rem var(--pad) 2rem}
+  .sheet.detail:not(.mv):not(.iptv) .inner>.dt{margin:0}
+  .sheet.detail:not(.mv):not(.iptv) .dt{grid-template-columns:10.5rem 1fr;gap:1.8rem}
+  .sheet.detail:not(.mv):not(.iptv) .logo-img{display:block;max-height:3.4rem;max-width:min(19rem,75%);margin:.1rem 0 .55rem}
+  .sheet.detail:not(.mv):not(.iptv) .dt-main>h1{font-size:2rem;margin:0 0 .45rem}
+  .sheet.detail:not(.mv):not(.iptv) .reason{font-size:.8rem;margin-bottom:.3rem}
+  .sheet.detail:not(.mv):not(.iptv) .meta{font-size:.88rem;margin-bottom:.35rem}
+  .sheet.detail:not(.mv):not(.iptv) .rt-row{margin:0 0 .4rem}
+  .sheet.detail:not(.mv):not(.iptv) .ov{-webkit-line-clamp:3;font-size:.86rem;line-height:1.5;margin:.25rem 0 .6rem}
+  .sheet.detail:not(.mv):not(.iptv) .prov{margin-bottom:.75rem}
+  .sheet.detail:not(.mv):not(.iptv) .btn-row{gap:.5rem}
+  .sheet.detail:not(.mv):not(.iptv) .btn-row .btn:not(.round){padding:.6rem 1.05rem;font-size:.86rem}
+  .sheet.detail:not(.mv):not(.iptv) .btn-row .btn.round{width:2.6rem;height:2.6rem}
+  .sheet.detail:not(.mv):not(.iptv) .cast{margin:.8rem 0 0;padding:.3rem .2rem .6rem}
+  .sheet.detail:not(.mv):not(.iptv) .cast-p{width:4.4rem}
+  .sheet.detail:not(.mv):not(.iptv) .cast-p .ph{width:3.5rem;height:3.5rem}
+}
+
 /* ================= 21. Trailer ================= */
 /* Vorschau im großen Bild oben (Fernbedienung): Video blendet über das Standbild */
 .pv-vid{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .9s var(--ease)}
