@@ -1111,3 +1111,39 @@ a:focus-visible{box-shadow:0 0 0 2px rgb(var(--accent));border-radius:.3rem}
   .my-stars{flex-wrap:wrap}
   .dt-sec .cast-p{width:5.4rem}.dt-sec .cast-p .ph{width:4.9rem;height:4.9rem}
 }
+
+/* ================= 21. Trailer ================= */
+/* Vorschau im großen Bild oben (Fernbedienung): Video blendet über das Standbild */
+.pv-vid{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .9s var(--ease)}
+.pv-vid.show{opacity:1}
+.pv-vid iframe,.tvp-frame iframe{position:absolute;border:0;pointer-events:none}
+html.pv-play .pv-ov{opacity:.35;transition:opacity .8s var(--ease)}
+/* Vorschau-Karte beim Überfahren mit der Maus */
+.tvp{position:fixed;z-index:40;border-radius:var(--r-lg,18px);overflow:hidden;background:var(--glass-strong);border:1px solid var(--glass-line);
+  box-shadow:0 30px 70px rgba(0,0,0,.7),var(--glass-hi);cursor:pointer;opacity:0;visibility:hidden;transform:scale(.86);
+  transition:opacity .25s var(--ease),transform .35s var(--ease),visibility 0s .35s}
+.tvp.show{opacity:1;visibility:visible;transform:none;transition:opacity .25s var(--ease),transform .35s var(--ease)}
+.tvp-vid{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
+.tvp-img{position:absolute;inset:0;background-size:cover;background-position:center 22%}
+.tvp-frame{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .7s var(--ease)}
+.tvp-frame.show{opacity:1}
+.tvp-mute{position:absolute;right:.6rem;bottom:.6rem;z-index:2;width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:rgba(var(--glass-tint),.6);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
+.tvp-mute svg{width:1.1rem;height:1.1rem;fill:currentColor;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.tvp-mute:hover{background:rgb(var(--accent));color:var(--ink)}
+.tvp-info{display:flex;flex-direction:column;gap:.15rem;padding:.7rem .95rem .8rem}
+.tvp-t{font-weight:700;font-size:.98rem;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvp-m{color:var(--mut);font-size:.8rem;font-weight:500}
+/* Vollbild-Trailer */
+.trl{position:fixed;inset:0;z-index:70;background:#000;opacity:0;transition:opacity .3s var(--ease)}
+.trl.open{opacity:1}
+.trl.hidden{display:none}
+.trl-frame{position:absolute;inset:0}
+.trl-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+html:not(.web) .trl-frame iframe{pointer-events:none}
+.trl-top{position:absolute;left:var(--pad);right:var(--pad);top:1.4rem;z-index:2;display:flex;align-items:center;gap:1rem;transition:opacity .5s var(--ease)}
+.trl-t{font-size:1.15rem;font-weight:600;text-shadow:0 2px 14px rgba(0,0,0,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trl.idle .trl-top{opacity:0}
+.trl.idle .trl-top:hover{opacity:1}
+.trl-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--mut);font-weight:500;text-align:center;max-width:80vw}
+.trl-msg:empty{display:none}

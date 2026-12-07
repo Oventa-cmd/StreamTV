@@ -16,7 +16,7 @@ const DEMO_URL = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
 const DEMO = ['Nachrichten', 'Nachrichten', 'Sport', 'Sport', 'Filme', 'Filme']
   .map((g, i) => ({ id: 'demo_' + i, src: 'demo', name: `Demo ${g} ${i % 2 + 1}`, group: g, logo: '', url: DEMO_URL }));
 let navY = 0, navYAt = 0;   // Ziel des laufenden Seiten-Scrollens (siehe pageScrollTo)
-const DEFAULT_SETTINGS = { autoRefresh: true, vpnAuto: true, vpnReq: false, tmdbKey: '', hideLive: [], hideSeries: [], hideVod: [], lite: false, theme: 'abyss', skin: 'abyss', accent: 'white', hideTabs: [], saver: 5, nativeVod: true };
+const DEFAULT_SETTINGS = { autoRefresh: true, vpnAuto: true, vpnReq: false, tmdbKey: '', hideLive: [], hideSeries: [], hideVod: [], lite: false, theme: 'abyss', skin: 'abyss', accent: 'white', hideTabs: [], saver: 5, nativeVod: true, trailerAuto: true, trailerDelay: 3, trailerSound: false };
 
 let state = { channels: [], favs: [], recent: [], sources: [], settings: { ...DEFAULT_SETTINGS }, cat: 'Alle', view: 'home' };
 let playerOpen = false, sheetOpen = false, currentId = null, osdTimer = null, lastFocus = null, playerFocus = null, vod = null, editId = null, xtFmt = 'm3u8';
@@ -594,6 +594,10 @@ function renderSettings() {
   $('#swAuto').classList.toggle('on', !!s.autoRefresh);
   $('#swLite').classList.toggle('on', !!s.lite);
   $('#swNative').classList.toggle('on', s.nativeVod !== false);
+  $('#swTrAuto').classList.toggle('on', s.trailerAuto !== false);
+  $('#swTrSound').classList.toggle('on', !!s.trailerSound);
+  $$('#trRow, #swTrSound').forEach(x => x.classList.toggle('hidden', s.trailerAuto === false));
+  $$('#trSeg [data-trd]').forEach(b => b.classList.toggle('sel', Number(b.dataset.trd) === (Number(s.trailerDelay) || 3)));
   $('#swNative').classList.toggle('hidden', !(bridge && typeof bridge.nvPlay === 'function'));
   const liveNat = !!(bridge && typeof bridge.nvPlayLive === 'function');
   $('#swNativeLive').classList.toggle('on', s.nativeLive !== false);
@@ -777,6 +781,7 @@ function pvEligible(el) {
 function pvOff() {
   if (!PV.on) return;
   PV.on = false; PV.key = ''; clearTimeout(PV.t);
+  TR.pvStop();
   document.documentElement.classList.remove('pv');
   for (const x of document.querySelectorAll('.pv-above')) x.classList.remove('pv-above');
   for (const v of document.querySelectorAll('.view')) v.style.removeProperty('--pv-pad');
@@ -853,6 +858,7 @@ function pvInfo(el) {
     ${x.ov ? `<p class="pv-ov">${esc(x.ov)}</p>` : ''}`;
   if (!same) { box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter'); }
   if (same) return;
+  TR.pv(x);   // Trailer im großen Bild, wenn man länger auf dem Titel bleibt
   // Bild und Details erst nach kurzem Verweilen (beim schnellen Durchblättern nichts nachladen)
   clearTimeout(PV.t);
   PV.t = setTimeout(() => {
@@ -1030,6 +1036,7 @@ function renderSheet(p, d) {
       ${prov.length ? `<div class="prov">${prov.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}
       <div class="btn-row">
         <button class="btn primary focusable" id="shIptv" data-iptv="${key}">${ICO.x('play')}Beim Anbieter ansehen</button>
+        ${TR.btnHTML(key, p.title)}
         ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? ICO.x('check') + 'Watchlist' : ICO.x('plus') + 'Watchlist'}</button>` : ''}
         <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>
         <button class="btn round focusable" id="shClose" aria-label="Schließen" title="Schließen">${ICO.x('close')}</button>
@@ -1050,6 +1057,7 @@ function renderSheet(p, d) {
     ${castHTML(d)}
     <div class="btn-row">
       <button class="btn primary focusable" id="shIptv" data-iptv="${key}">${ICO.x('play')}Beim Anbieter ansehen</button>
+      ${TR.btnHTML(key, p.title)}
       ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? ICO.x('check') + 'Watchlist' : ICO.x('plus') + 'Watchlist'}</button>` : ''}
       <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>
       <button class="btn round focusable" id="shClose" aria-label="Schließen" title="Schließen">${ICO.x('close')}</button>
@@ -1076,6 +1084,7 @@ function renderSheet(p, d) {
   $('#shClose').onclick = () => closeSheet();
   const target = (focusedId && $('#' + focusedId)) || $('#sheet .btn:not(:disabled)');
   if (target) target.focus({ preventScroll: true });
+  TR.check();
 }
 function closeSheet(fromPop) {
   if (!sheetOpen) return;
@@ -1237,6 +1246,7 @@ function renderIptv(focusResume) {
       body = `<div class="ep-cols ${col ? '' : 'single'}">${col}<div class="ep-list">${rows}</div></div>`;
     }
   }
+  if (ip.status === 'show') { const tb = TR.btnHTML(p.id > 0 ? p.type + ':' + p.id : '', p.title, ip.info.yt, 'trailer'); if (tb) btns.push(tb); }
   let wlTag = '';
   if (ip.status === 'show' && WL.connected) {
     const o = p.id > 0 ? WL.item(p.type, p.id) : null;
@@ -1276,6 +1286,7 @@ function renderIptv(focusResume) {
     </div>
     <div class="ip-body">${body}</div></div></div>`;
   if (ip.status === 'show' && p.id > 0) { RATE.bind(p, d); if (d) RATE.ensure(p, d); }
+  TR.check();
   const sb = box.querySelector('.ep-seasons'), sa = sb && sb.querySelector('.ep-season.active');   // Staffel-Leiste: aktive Staffel sichtbar
   if (sa && sb.scrollWidth > sb.clientWidth) sb.scrollLeft = sa.offsetLeft - (sb.clientWidth - sa.offsetWidth) / 2;
   if (ip.status === 'show' && !ip.d && p.id > 0 && !ip.dBusy && TM.key()) {   // Beschreibung & Logo nachladen
@@ -1910,6 +1921,7 @@ function ctxItemsFor(el) {
     if (!p) return null;
     items.push({ t: 'ⓘ Details', f: () => openSheet(key) });
     items.push({ t: '▶ Beim Anbieter abspielen', f: () => openSheet(key).then(() => { if (sheetOpen && !ip) openIptv(key); }) });
+    if (TM.key()) items.push({ t: '▷ Trailer ansehen', f: () => TR.open(key, p.title) });
     if (WL.connected) {
       const on = !!WL.item(p.type, p.id);
       items.push({ t: on ? '✓ Von der Watchlist entfernen' : '+ Auf die Watchlist', f: async () => {
@@ -1926,6 +1938,11 @@ function ctxItemsFor(el) {
     const [k, n] = el.dataset.ser.split(':');
     const cap = el.querySelector('.caption'), sub = el.querySelector('.sub');
     items.push({ t: '▶ Öffnen', f: () => openCatalogItem(k, Number(n)) });
+    const cx = CAT[k] && CAT[k].items && CAT[k].items[Number(n)];
+    if (cx && TM.key()) items.push({ t: '▷ Trailer ansehen', f: async () => {
+      const mv = k === 'vod', tm = cx.it.tmdb ? `${mv ? 'movie' : 'tv'}:${cx.it.tmdb}` : await guessTmdb(cx.it.name, mv);
+      TR.open(tm || '', cleanName(cx.it.name));
+    } });
     const cat = sub && sub.textContent.split(' · ').pop();
     const all = CAT[k] && CAT[k].cats || [];
     if (cat && all.includes(cat)) items.push({ t: `⊘ Kategorie „${cat}“ ausblenden`, f: () => {
@@ -1996,6 +2013,7 @@ window.addEventListener('popstate', () => {
   else if (top === 'iptv') closeIptv(true);
   else if (top === 'sheet') closeSheet(true);
   else if (top === 'herocfg') closeHeroCfg(true);
+  else if (top === 'trailer') TR.close(true);
 });
 // Wird von der App aufgerufen, wenn kein Overlay offen ist: erst zur Startseite, dann beenden
 function handleBack() {
@@ -3971,7 +3989,7 @@ document.addEventListener('click', e => {
   const rs = t.closest('[data-resume]');
   if (rs) { openResumeSheet(rs.dataset.resume); return; }
   const sc = t.closest('[data-scat]');
-  if (sc) {
+  if (sc && sc.dataset.kind && CAT[sc.dataset.kind]) {
     const k = sc.dataset.kind, S = CAT[k];
     S.cat = sc.dataset.scat; renderCatalog(k, true);
     const c = visibleOf(`[data-scat="${CSS.escape(S.cat)}"][data-kind="${k}"]`);
@@ -4201,6 +4219,9 @@ $('#xtAdd').addEventListener('click', async e => {
 function toggleSetting(key) { state.settings[key] = !state.settings[key]; persist(); renderSettings(); }
 $('#swAuto').addEventListener('click', () => toggleSetting('autoRefresh'));
 $('#swLite').addEventListener('click', () => { toggleSetting('lite'); applyLite(); });
+$('#swTrAuto').addEventListener('click', () => { state.settings.trailerAuto = state.settings.trailerAuto === false; persist(); renderSettings(); });
+$('#swTrSound').addEventListener('click', () => { state.settings.trailerSound = !state.settings.trailerSound; persist(); renderSettings(); });
+$('#trSeg').addEventListener('click', e => { const b = e.target.closest('[data-trd]'); if (!b) return; state.settings.trailerDelay = Number(b.dataset.trd); persist(); renderSettings(); });
 $('#swNative').addEventListener('click', () => { state.settings.nativeVod = state.settings.nativeVod === false; persist(); renderSettings(); });
 $('#swNativeLive').addEventListener('click', () => { state.settings.nativeLive = state.settings.nativeLive === false; persist(); renderSettings(); });
 $('#bufSeg').addEventListener('click', e => { const b = e.target.closest('[data-buf]'); if (!b) return; state.settings.liveBuf = Number(b.dataset.buf); persist(); renderSettings(); });

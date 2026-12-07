@@ -23,6 +23,7 @@ const ICO = (() => {
     flag: `<g ${S}><path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/></g>`,
     back: `<path ${S} d="M15 5l-7 7 7 7"/>`,
     fwd: `<path ${S} d="M9 5l7 7-7 7"/>`,
+    film: `<g ${S}><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></g>`,
     tv: `<g ${S}><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 20.5h8"/></g>`,
     clock: `<g ${S}><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g>`,
     rew10: `<g ${S}><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5v4h4"/></g><text x="12.6" y="15.4" font-size="7.2" font-weight="700" text-anchor="middle" fill="currentColor" font-family="Inter,sans-serif">10</text>`,

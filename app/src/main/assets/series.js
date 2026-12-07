@@ -229,7 +229,7 @@ const XS = {
         })).sort((a, b) => a.num - b.num)
       })).filter(s => s.eps.length);
     if (!seasons.length) throw new Error('Keine Folgen beim Anbieter gefunden');
-    const res = { at: Date.now(), seasons };
+    const res = { at: Date.now(), seasons, yt: (j && j.info && j.info.youtube_trailer) || '' };
     IDB.set('info:' + k, res);
     return (this.info_[k] = res);
   },
@@ -249,7 +249,7 @@ const XS = {
       dur: Number(inf.duration_secs) || this.secs(inf.duration) || 0,
       url: `${acc.base}/movie/${acc.u}/${acc.p}/${it.sid}.${ext || 'mp4'}`
     };
-    return (this.info_[k] = { movie: true, seasons: [{ num: 0, eps: [ep] }] });
+    return (this.info_[k] = { movie: true, yt: inf.youtube_trailer || inf.trailer || '', seasons: [{ num: 0, eps: [ep] }] });
   },
   epTitle(t, n) {
     const s = String(t || '').replace(/^.*?S\d{1,2}\s*E\d{1,3}\s*[-–:|]?\s*/i, '').trim();

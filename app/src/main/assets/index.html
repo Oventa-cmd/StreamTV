@@ -43,7 +43,7 @@
   </div>
 </header>
 
-<div id="pv" aria-hidden="true"><div class="pv-art"><div class="pv-bg" id="pvBg1"></div><div class="pv-bg" id="pvBg2"></div></div><div class="pv-info" id="pvInfo"></div></div>
+<div id="pv" aria-hidden="true"><div class="pv-art"><div class="pv-bg" id="pvBg1"></div><div class="pv-bg" id="pvBg2"></div><div class="pv-vid" id="pvVid"></div></div><div class="pv-info" id="pvInfo"></div></div>
 <main>
   <!-- ================= Start ================= -->
   <section class="view active" id="view-home">
@@ -232,6 +232,16 @@
         <button class="switch focusable" id="swNative" type="button"><span class="lbl"><b>Systemplayer für Serien &amp; Filme</b><small>Mit Dolby-Ton, allen Tonspuren und Untertiteln. Nur ausschalten, wenn etwas nicht abspielt.</small></span><span class="knob"></span></button>
       </div>
 
+      <!-- Trailer -->
+      <div class="group-title">Trailer</div>
+      <div class="group" id="trGroup">
+        <button class="switch focusable" id="swTrAuto" type="button"><span class="lbl"><b>Trailer automatisch abspielen</b><small>Bleibt die Auswahl (oder die Maus) auf einem Film bzw. einer Serie, startet der Trailer als Vorschau. Im Sparmodus aus.</small></span><span class="knob"></span></button>
+        <div class="row-item" id="trRow"><div class="meta"><b>Start nach</b><small>So lange auf dem Titel bleiben, bis der Trailer startet</small></div>
+          <div class="seg" id="trSeg"><button class="focusable" data-trd="2" type="button">2 s</button><button class="focusable" data-trd="3" type="button">3 s</button><button class="focusable" data-trd="5" type="button">5 s</button><button class="focusable" data-trd="8" type="button">8 s</button></div></div>
+        <button class="switch focusable" id="swTrSound" type="button"><span class="lbl"><b>Vorschau mit Ton</b><small>Aus = Vorschau startet stumm. Über den Button „Trailer“ läuft er immer mit Ton.</small></span><span class="knob"></span></button>
+      </div>
+      <p class="group-foot">Trailer kommen von TMDB (deutsch bevorzugt) bzw. von deinem Anbieter und laufen über YouTube.</p>
+
       <!-- Serien-Empfehlungen -->
       <div class="group-title">Serien-Empfehlungen (TMDB)</div>
       <div class="group" id="wlGroup"></div>
@@ -316,6 +326,13 @@
   <div class="inner" id="sheetInner"></div>
 </div>
 
+<!-- ================= Trailer (Vollbild) ================= -->
+<div class="trl hidden" id="trl" role="dialog" aria-label="Trailer">
+  <div class="trl-frame" id="trlFrame"></div>
+  <div class="trl-top"><button class="btn round focusable" id="trlClose" type="button" aria-label="Trailer schließen" title="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="trl-t" id="trlTitle"></div></div>
+  <div class="trl-msg" id="trlMsg"></div>
+</div>
+
 <div id="toast" class="off"></div>
 <div id="remind" class="remind off" role="alert"></div>
 
@@ -394,6 +411,7 @@
 <script src="sport.js"></script>
 <script src="hero.js"></script>
 <script src="app.js"></script>
+<script src="trailer.js"></script>
 <script src="settings-nav.js"></script>
 <script src="collections.js"></script>
 <script src="watchlist.js"></script>

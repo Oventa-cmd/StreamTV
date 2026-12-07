@@ -19,7 +19,7 @@ const SETNAV = (() => {
   const CATS = [
     { id: 'konto', name: 'Konto & Profile', re: /^(Konto|Profile)/i, ico: `<g ${S}><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 19.5c1.3-3.3 4-5 7.2-5s5.9 1.7 7.2 5"/></g>` },
     { id: 'quellen', name: 'Quellen', re: /^Meine Quellen/i, ico: `<g ${S}><rect x="3.5" y="5" width="17" height="11.5" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></g>` },
-    { id: 'wiedergabe', name: 'Wiedergabe', re: /^Wiedergabe/i, ico: `<g ${S}><circle cx="12" cy="12" r="8.6"/></g><path d="M10 8.6v6.8l5.4-3.4z" fill="currentColor"/>` },
+    { id: 'wiedergabe', name: 'Wiedergabe', re: /^(Wiedergabe|Trailer)/i, ico: `<g ${S}><circle cx="12" cy="12" r="8.6"/></g><path d="M10 8.6v6.8l5.4-3.4z" fill="currentColor"/>` },
     { id: 'inhalte', name: 'Inhalte', re: /^(Inhalte|Collections)/i, ico: `<g ${S}><rect x="3.5" y="4" width="7" height="7" rx="1.6"/><rect x="13.5" y="4" width="7" height="7" rx="1.6"/><rect x="3.5" y="14" width="7" height="6" rx="1.6"/><rect x="13.5" y="14" width="7" height="6" rx="1.6"/></g>` },
     { id: 'watchlist', name: 'Watchlist', re: /^Serien-Empfehlungen|^Watchlist/i, ico: `<g ${S}><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.6L6 20V5a1 1 0 0 1 1-1z"/></g>` },
     { id: 'darstellung', name: 'Darstellung', re: /^Darstellung/i, ico: `<g ${S}><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.9 1.4-1.9-.5-1.2.3-2.4 1.6-2.4h1.6a3.9 3.9 0 0 0 3.9-3.9c0-4.9-3.8-8.8-8.5-8.8z"/></g><g fill="currentColor"><circle cx="7.8" cy="11" r="1.2"/><circle cx="10.5" cy="7.4" r="1.2"/><circle cx="15" cy="7.8" r="1.2"/></g>` },
