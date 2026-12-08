@@ -2532,10 +2532,11 @@ async function fillNext() {
 }
 /* ---------- Intro, Rückblick, Abspann überspringen ---------- */
 // Quellen: TheIntroDB → selbst gelernt pro Serie → Faustregel (siehe skip.js)
-// Reihenfolge der Quellen: Kapitelmarken im Stream → TheIntroDB → selbst gemerktes Intro-Ende (pro Serie) → gelernt → Faustregel
+// Intro: Kapitelmarken im Stream → TheIntroDB → gelernt → Faustregel
+// Abspann: Kapitelmarken → selbst gemerkter Abspann (pro Serie, Abstand zum Ende) → TheIntroDB → gelernt → Faustregel
 // Faustregel-Sprung (Standard +85 s) und Button-Timeout sind im Player-Zahnrad einstellbar (PS.jump, PS.hide)
 // AUTO_NEXT: Sekunden bis „Nächste Folge“ automatisch ausgelöst wird (Auto-Play)
-const INTRO_WINDOW = 300, LEARN_MARGIN = 4, AUTO_NEXT = 10, MARK_WINDOW = 150;
+const INTRO_WINDOW = 300, LEARN_MARGIN = 4, AUTO_NEXT = 10, OUTRO_MAX = 600;
 let skipKind = null, skipSeg = null, skipTimer = null, skipShownAt = 0, autoTimer = null, autoLeft = 0;
 /* Wiedergabe-Einstellungen (Zahnrad im Player): off = ausgeblendet, show = Button, auto = automatisch */
 const PS = {
@@ -2565,7 +2566,7 @@ async function loadSegs(v, d) {
   const t = v.ctx && v.ctx.tmdb ? String(v.ctx.tmdb).split(':') : null;
   const db = t && Number(t[1]) > 0 ? await SK.fromDb(t[0] === 'movie' ? 'movie' : 'tv', Number(t[1]), v.ep.season, v.ep.num, d) : null;
   if (vod !== v) return;
-  const L = SK.learned(serKey(v)), mark = SK.marked(serKey(v)), ch = chapterSegs(d), segs = [];
+  const L = SK.learned(serKey(v)), omark = SK.outroMarked(serKey(v)), ch = chapterSegs(d), segs = [];
   if (ch) {   // 1. Kapitelmarken aus der Quelle haben Vorrang
     if (ch.recap) segs.push({ kind: 'recap', from: ch.recap.s, to: ch.recap.e, target: ch.recap.e, src: 'chap' });
     if (ch.intro) segs.push({ kind: 'intro', from: ch.intro.s, to: ch.intro.e, target: ch.intro.e, src: 'chap' });
@@ -2576,10 +2577,10 @@ async function loadSegs(v, d) {
   const dbIntro = db && db.intro && db.intro.e && db.intro.e - db.intro.s <= 300 && db.intro.e < d * 0.5 ? db.intro : null;
   if (has('intro')) {}
   else if (dbIntro) segs.push({ kind: 'intro', from: dbIntro.s, to: dbIntro.e, target: dbIntro.e, src: 'db' });
-  else if (!v.ep.movie && mark && mark < d * 0.5) segs.push({ kind: 'intro', from: Math.max(0, mark - MARK_WINDOW), to: mark, target: mark, src: 'mark' });
   else if (!v.ep.movie && L.intro) segs.push({ kind: 'intro', from: Math.max(0, L.intro.s - 10), to: L.intro.e, target: Math.max(L.intro.s, L.intro.e - LEARN_MARGIN), start: L.intro.s, src: 'learn' });
   else if (!v.ep.movie && d > 180) segs.push({ kind: 'intro', from: 0, to: Math.min(INTRO_WINDOW, d * 0.3), target: null, src: 'auto' });
   if (has('outro')) {}
+  else if (!v.ep.movie && omark && omark < d * 0.5) segs.push({ kind: 'outro', from: d - omark, to: d, target: null, src: 'mark' });
   else if (db && db.credits && db.credits.s > d * 0.5) {
     const post = db.credits.e && db.credits.e < d - 10;   // Szene nach dem Abspann
     segs.push({ kind: 'outro', from: db.credits.s, to: post ? db.credits.e : d, target: post ? db.credits.e : null, src: 'db' });
@@ -2609,16 +2610,17 @@ function chapterSegs(d) {
     return out.intro || out.recap || out.credits ? out : null;
   } catch (e) { return null; }
 }
-/** „Intro-Ende merken“: aktuelle Stelle als Intro-Ende der Serie speichern – gilt für alle Folgen. */
-function markIntro() {
-  if (!vod || vod.ep.movie) { toast('Intro-Ende lässt sich nur bei Serien merken'); return; }
-  const t = video.currentTime || 0, d = isFinite(video.duration) ? video.duration : 0;
-  if (t < 15 || (d && t > Math.min(900, d * 0.5))) { toast('Bitte direkt am Ende des Intros drücken (in der ersten Hälfte der Folge)'); return; }
-  SK.mark(serKey(vod), t);
-  vod.segs = (vod.segs || []).filter(x => x.kind !== 'intro').concat([{ kind: 'intro', from: Math.max(0, t - MARK_WINDOW), to: t, target: t, src: 'mark' }]);
-  vod.used.intro = true;
-  if (skipKind === 'intro') hideSkip();
-  toast(`Intro-Ende bei ${fmtTime(t)} gemerkt – gilt für alle Folgen dieser Serie`);
+/** „Abspann merken“: aktuelle Stelle als Abspann-Beginn der Serie speichern – als Abstand zum Ende, gilt für alle Folgen. */
+function markOutro() {
+  if (!vod || vod.ep.movie) return;
+  const t = video.currentTime || 0, d = isFinite(video.duration) ? video.duration : 0, off = d - t;
+  if (!d || t < d * 0.5 || off < 5 || off > OUTRO_MAX) return;
+  SK.markOutro(serKey(vod), off);
+  vod.segs = (vod.segs || []).filter(x => x.kind !== 'outro').concat([{ kind: 'outro', from: d - Math.round(off), to: d, target: null, src: 'mark' }]);
+  delete vod.used.outro; delete vod.hid.outro;
+  if (skipKind === 'outro') hideSkip();
+  toast(`Abspann gemerkt (${fmtTime(off)} vor Schluss) – gilt für alle Folgen dieser Serie`);
+  checkSkip();
   renderVosd();
 }
 function showSkip(seg) {
@@ -2719,7 +2721,7 @@ function settleBurst(force) {
 function noteOutro(v) {
   if (!v || v.ep.movie || !isFinite(video.duration)) return;
   const d = video.duration, P = video.currentTime || 0, off = d - P;
-  if ((v.segs || []).some(s => s.kind === 'outro' && s.src === 'db')) return;
+  if ((v.segs || []).some(s => s.kind === 'outro' && (s.src === 'db' || s.src === 'mark'))) return;
   if (P / d >= 0.85 && off >= 15 && off <= 600) SK.learnOutro(serKey(v), off);
 }
 const dbg = (...a) => { try { console.log('[player]', ...a); } catch (e) {} };
@@ -2737,7 +2739,7 @@ function doSkip(quiet) {
     return;
   }
   // Abspann: zu spät erschienener Button → tatsächlichen Beginn lernen
-  if (seg.src !== 'db' && Date.now() - skipShownAt > 5000) noteOutro(vod);
+  if (seg.src !== 'db' && seg.src !== 'mark' && Date.now() - skipShownAt > 5000) noteOutro(vod);
   vod.doneMark = true;
   saveVodPos(true);
   if (!vod.synced) syncWatched(vod);
@@ -2953,16 +2955,15 @@ function renderMarks(d) {
   box.innerHTML = segs.map(x => {
     const a = x.start != null ? x.start : x.from, b = x.target != null ? x.target : x.to;
     if (!(b > a) || !isFinite(b)) return '';
-    if (x.src === 'mark') return `<i style="left:${pct(b)}" title="Gemerktes Intro-Ende"></i>`;   // nur das Ende ist bekannt
     return `<u style="left:${pct(a)};width:calc(${pct(b)} - ${pct(a)})" title="${x.kind === 'intro' ? 'Intro' : x.kind === 'recap' ? 'Rückblick' : 'Abspann'}"></u><i style="left:${pct(a)}"></i><i style="left:${pct(b)}"></i>`;
   }).join('');
 }
 function vButtons() {
   const next = vod && !vod.ep.movie && (hasNext(vod) || (vod.ctx && vod.ctx.sid && vod.list.length === 1));
   $('#vNext').classList.toggle('hidden', !next);
-  // „Intro-Ende merken“ nur bei Serien in den ersten Minuten (danach ergibt es keinen Sinn mehr)
+  // „Abspann merken“ nur bei Serien in der zweiten Hälfte, in den letzten 10 Minuten
   const t = video.currentTime || 0, d = isFinite(video.duration) ? video.duration : 0;
-  $('#vMark').classList.toggle('hidden', !vod || vod.ep.movie || t < 15 || t > Math.min(900, (d || 1800) * 0.5));
+  $('#vMark').classList.toggle('hidden', !vod || vod.ep.movie || !d || t < d * 0.5 || d - t < 5 || d - t > OUTRO_MAX);
   return $$('#vosd .v-btns .vb').filter(b => !b.classList.contains('hidden'));
 }
 function renderVosd() {
@@ -3034,7 +3035,7 @@ function vodButton(id) {
   else if (id === 'rew') seek(-10);
   else if (id === 'fwd') seek(10);
   else if (id === 'next') { zap(1); return; }
-  else if (id === 'mark') { markIntro(); return; }
+  else if (id === 'mark') { markOutro(); return; }
   else if (id === 'menu') { openMenu(); return; }
   else if (id === 'set') { openMenu('play'); return; }
   else if (id === 'close') { closePlayer(); return; }
@@ -3191,9 +3192,9 @@ function playerKey(e) {
   // Faustregel-Intro (Zeitpunkt unbekannt): auch ⏩ überspringt
   if (skipSeg && skipSeg.src === 'auto' && k === 'MediaFastForward') { e.preventDefault(); doSkip(); return; }
   if (skipKind && ['Enter', ' '].includes(k) && (!vod || VC.zone === 'skip')) { e.preventDefault(); doSkip(); return; }
-  // Tastenkürzel (Tastatur/Web): S = überspringen, I = Intro-Ende merken
+  // Tastenkürzel (Tastatur/Web): S = überspringen, O = Abspann merken
   if (vod && skipKind && (k === 's' || k === 'S')) { e.preventDefault(); doSkip(); return; }
-  if (vod && (k === 'i' || k === 'I')) { e.preventDefault(); markIntro(); return; }
+  if (vod && (k === 'o' || k === 'O')) { e.preventDefault(); markOutro(); return; }
   if (vod && k !== 'ContextMenu' && k !== 'm' && k !== 'M') {
     if (['Escape', 'Backspace', 'GoBack', 'BrowserBack'].includes(k) && !SC.on) { e.preventDefault(); closePlayer(); return; }
     if ((k === 'ArrowUp' || k === 'ArrowDown') && !SC.on && reshowSkip()) { e.preventDefault(); vod.touched = true; showOsd(); return; }
@@ -3379,17 +3380,19 @@ function renderPlaySettings(focusIdx) {
       <span class="ps-seg" style="--i:${i};--n:${n}"><i></i>${r.names.map((nm, j) => `<span class="${j === i ? 'on' : ''}" data-pv="${j}">${nm}</span>`).join('')}</span>
       <span class="ps-d">${r.desc[i]}</span></button>`;
   });
-  const sk = vod && !vod.ep.movie ? serKey(vod) : null, mk = sk && SK.marked(sk);
-  const acts = sk ? `<div class="pm-h">Intro dieser Serie</div>
-    <button class="pm-item" data-psact="mark"><span class="ck">⚑</span>Intro-Ende hier merken<small class="pm-sub">${mk ? 'Gemerkt: ' + fmtTime(mk) + ' – gilt für alle Folgen' : 'An der Stelle drücken, an der die Folge beginnt (Taste I)'}</small></button>
-    ${mk ? '<button class="pm-item" data-psact="unmark"><span class="ck">✕</span>Gemerktes Intro-Ende löschen</button>' : ''}` : '';
+  const sk = vod && !vod.ep.movie ? serKey(vod) : null, mk = sk && SK.outroMarked(sk);
+  const acts = mk ? `<div class="pm-h">Abspann dieser Serie</div>
+    <button class="pm-item" data-psact="unmark"><span class="ck">✕</span>Gemerkten Abspann löschen<small class="pm-sub">${fmtTime(mk)} vor Schluss</small></button>` : '';
   $('#pMenu').innerHTML = `<div class="pm-title">Wiedergabe</div>${rows.join('')}${acts}<button class="pm-item muted" data-pclose>Schließen</button>`;
   const btns = $$('#pMenu .pm-item'), f = btns[Math.max(0, Math.min(btns.length - 1, focusIdx || 0))];
   if (f) f.focus({ preventScroll: true });
 }
 function psAction(a) {
-  if (a === 'mark') { closeMenu(); markIntro(); }
-  else if (a === 'unmark') { SK.unmark(serKey(vod)); toast('Gemerktes Intro-Ende gelöscht'); renderPlaySettings(PS_ROWS.length); }
+  if (a === 'unmark') {
+    SK.unmarkOutro(serKey(vod)); toast('Gemerkter Abspann gelöscht');
+    if (vod) { vod.segReady = false; loadSegments(vod); }
+    renderPlaySettings(PS_ROWS.length);
+  }
 }
 function setPs(ri, j) {
   const r = PS_ROWS[ri], n = r.names.length;
