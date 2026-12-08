@@ -315,8 +315,8 @@ const TM = {
 
   /** Reiter wie im TV-Launcher – erst Serien, dann Filme. */
   tabs() {
-    const seeds = WL.connected ? WL.seeds() : [];
-    const because = seeds.filter(s => s.weight > 0 && s.type === 'tv').sort((a, b) => b.weight - a.weight)[0];
+    const seeds = DISC.seeds();
+    const because = DISC.seedFor('tv'), mBecause = DISC.seedFor('movie');
     const movieSeeds = seeds.some(s => s.weight > 0 && s.type === 'movie');
     return [
       seeds.length ? { id: 'forYou', label: 'Serien für dich' } : null,
@@ -326,13 +326,14 @@ const TM = {
       { id: 'best', label: 'Bestbewertete Serien' },
       { id: 'hidden', label: 'Geheimtipps' },
       movieSeeds ? { id: 'mForYou', label: 'Filme für dich', type: 'movie' } : null,
+      mBecause ? { id: 'mBecause', label: `Weil du „${mBecause.title}“ magst`, seed: mBecause, type: 'movie' } : null,
       { id: 'mTop', label: 'Top 10 Filme diese Woche', rank: true, type: 'movie' },
       { id: 'mNew', label: 'Neue Filme bei Netflix & Prime', type: 'movie' },
       { id: 'mBest', label: 'Bestbewertete Filme', type: 'movie' },
       { id: 'mHidden', label: 'Unentdeckte Filmperlen', type: 'movie' }
     ].filter(Boolean).concat(this.genreTabs()).map(t => Object.assign({ type: 'tv' }, t));
   },
-  seedSig() { return WL.seeds().map(s => `${s.type}:${s.id}:${s.weight}`).join('|'); },
+  seedSig() { return DISC.seeds().map(s => `${s.type}:${s.id}:${s.weight}`).join('|'); },
 
   /* ---------- Genre-Reihen wie bei Netflix (wechseln täglich) ---------- */
   GENRES: {
@@ -406,8 +407,10 @@ const TM = {
       list = this.picks(await this.get('/trending/tv/week'), 'tv');
     } else if (tab.id === 'forYou') {
       list = await this.recs('tv');
-    } else if (tab.id === 'because') {
-      list = this.picks(await this.get(`/tv/${tab.seed.id}/recommendations`), 'tv');
+    } else if (tab.id === 'because' || tab.id === 'mBecause') {
+      const ty = tab.seed.type, res = await Promise.all([1, 2].map(page => this.get(`/${ty}/${tab.seed.id}/recommendations`, { page: String(page) }).catch(() => null)));
+      list = [].concat(...res.filter(Boolean).map(j => this.picks(j, ty)));
+      if (list.length < 12) list = list.concat(this.picks(await this.get(`/${ty}/${tab.seed.id}/similar`).catch(() => ({})), ty));
     } else if (tab.id === 'new') {
       list = this.picks(await this.get('/discover/tv', {
         watch_region: 'DE', with_watch_providers: '8|9', sort_by: 'popularity.desc', 'vote_count.gte': '15', 'first_air_date.gte': since
@@ -450,18 +453,21 @@ const TM = {
 
   /** Empfehlungen aus der eigenen Watchlist (wie computeRecs() der Web-App). */
   async recs(want) {
-    const seeds = WL.seeds();
+    const seeds = DISC.seeds();
     const scores = new Map();
-    const results = await Promise.all(seeds.map(s =>
-      this.get(`/${s.type}/${s.id}/recommendations`).then(j => [s, j.results || []]).catch(() => [s, null])));
-    for (const [s, arr] of results) {
+    // Seite 1 für alle, Seite 2 für die stärksten Titel desselben Typs → deutlich mehr Auswahl zum Durchmischen
+    const jobs = seeds.map(s => [s, 1]).concat(seeds.filter(s => s.weight > 0.6 && s.type === want).slice(0, 4).map(s => [s, 2]));
+    const results = await Promise.all(jobs.map(([s, page]) =>
+      this.get(`/${s.type}/${s.id}/recommendations`, page > 1 ? { page: String(page) } : undefined).then(j => [s, j.results || [], page]).catch(() => [s, null, page])));
+    for (const [s, arr, page] of results) {
       if (!arr) continue;
-      arr.slice(0, 20).forEach((o, i) => {
+      arr.slice(0, 20).forEach((o, j) => {
+        const i = j + (page - 1) * 20;
         const type = o.media_type || s.type;
         if (type !== want) return;
         const p = this.pick(o, type);
         if (!p) return;
-        const sc = s.weight * (1 - i / 26) * ((o.vote_count || 0) > 50 ? 1 : 0.6);
+        const sc = s.weight * (1 - i / 50) * ((o.vote_count || 0) > 50 ? 1 : 0.6);
         const k = p.type + ':' + p.id;
         const e = scores.get(k) || { p, score: 0, why: [] };
         e.score += sc;
@@ -469,14 +475,14 @@ const TM = {
         scores.set(k, e);
       });
     }
-    return [...scores.values()].filter(e => e.score > 0.25).sort((a, b) => b.score - a.score).slice(0, 40).map(e => {
+    return [...scores.values()].filter(e => e.score > 0.2).sort((a, b) => b.score - a.score).slice(0, 150).map(e => {
       const w = e.why.sort((a, b) => b[0] - a[0])[0];
-      return Object.assign({}, e.p, { reason: w ? `Wegen „${w[1]}“` : null });
+      return Object.assign({}, e.p, { overview: '', reason: w ? `Wegen „${w[1]}“` : null });
     });
   },
 
   async ensure(tab, force) {
-    const sig = ['forYou', 'because', 'mForYou'].includes(tab.id) ? this.seedSig()
+    const sig = tab.seed ? 's' + tab.seed.type + tab.seed.id : ['forYou', 'mForYou'].includes(tab.id) ? this.seedSig()
       : tab.genre || ['best', 'hidden', 'mBest', 'mHidden'].includes(tab.id) ? 'd' + this.day() : '';
     const c = this.cache[tab.id];
     if (!force && c && Date.now() - c.at < this.TTL && c.sig === sig) return;
@@ -491,11 +497,10 @@ const TM = {
   /** Liste eines Reiters, ohne Titel, die schon auf der Watchlist stehen. */
   list(id) {
     const items = (this.cache[id] && this.cache[id].items) || [];
-    if (!WL.connected || id === 'top') return items;
-    const k = WL.keys();
-    // „Kein Interesse“ (Watchlist-Reiter bzw. übernommen aus „Als Nächstes“)
-    const h = typeof state !== 'undefined' && Array.isArray(state.settings.wlHide) && state.settings.wlHide.length ? new Set(state.settings.wlHide) : null;
-    return items.filter(p => !k.has(p.type + ':' + p.id) && !(h && h.has(p.type + ':' + p.id)));
+    if (id === 'top' || id === 'mTop') return items;
+    // schon bekannt: Watchlist, im Player geschaut, selbst bewertet, „Kein Interesse“
+    const k = DISC.known();
+    return items.filter(p => !k.has(p.type + ':' + p.id));
   },
   find(key) {
     for (const id in this.cache) {

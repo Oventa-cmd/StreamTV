@@ -109,7 +109,8 @@ const XS = {
       return {
         sid: vod ? o.stream_id : o.series_id, name: o.name || 'Unbenannt', n, t: this.tokens(n), year: this.yearOf(o),
         tmdb: Number(o.tmdb || o.tmdb_id) || 0, cover: (vod ? o.stream_icon : o.cover) || '', cat: names.get(String(o.category_id)) || '',
-        ext: vod ? (o.container_extension || 'mp4') : ''
+        ext: vod ? (o.container_extension || 'mp4') : '',
+        add: Number(vod ? o.added : o.last_modified) || 0   // für „Neu bei deinem Anbieter“
       };
     });
     const order = (Array.isArray(cats) ? cats : []).map(x => x.category_name).filter(Boolean);
