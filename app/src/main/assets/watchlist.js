@@ -119,8 +119,7 @@ const WLV = {
     if (!WL.connected) return '';
     const o = WL.item(p.type, p.id);
     if (!o) {
-      const hidden = this.hidden().has(p.type + ':' + p.id);
-      return !hidden ? `<div class="wlp"><button class="btn small focusable ghost" id="wlpHide" type="button">Kein Interesse</button></div>` : '';
+      return '';   // „Kein Interesse“ sitzt jetzt in der Knopfleiste (renderSheet → nopeBtn)
     }
     const key = p.type + ':' + p.id, r = Number(o.rating) || 0;
     const seg = WL_STATUS.map(s => `<button class="focusable ${o.status === s.id ? 'sel' : ''}" id="wlst-${s.id}" data-wlst="${s.id}" type="button" aria-pressed="${o.status === s.id}">${s.label}</button>`).join('');

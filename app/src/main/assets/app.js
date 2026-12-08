@@ -429,15 +429,16 @@ function recRowHTML(t, moreView, used) {
   if (!raw.length && (TM.loading.has(t.id) || !TM.cache[t.id])) return t.genre ? '' : railHTML(t.label, skeletons(8));
   let list = availList(t.id, t.type);
   if (!list) return t.genre ? '' : railHTML(t.label, skeletons(8));
-  // Genre-Reihen: nichts zeigen, was weiter oben schon steht → mehr Abwechslung
-  if (used && t.genre) list = list.filter(p => !used.has(p.type + ':' + p.id));
-  list = t.rank ? list.slice(0, 10) : list.slice(0, RAIL_MAX);
-  if (t.genre && list.length < 4) return '';
+  // nichts zeigen, was weiter oben schon steht → mehr Abwechslung (Top 10 bleibt vollständig)
+  if (used && !t.rank) list = list.filter(p => !used.has(p.type + ':' + p.id));
+  // pro Tag + App-Start neu mischen, oft Gezeigtes nach hinten
+  list = t.rank ? list.slice(0, 10) : DISC.order(t, list).slice(0, RAIL_MAX);
+  if ((t.genre || t.seed) && list.length < 4) return '';
   if (used) for (const p of list) used.add(p.type + ':' + p.id);
   const items = list.map(p => showTileHTML(p, t.rank ? raw.indexOf(p) + 1 : 0));
   if (!items.length) return '';
   const more = moreView ? `<div class="tile show poster more focusable" tabindex="0" data-view="${moreView}"><div class="art"><span>Alle ${moreView === 'movies' ? 'Filme' : 'Serien'} →</span></div><div class="caption">&nbsp;</div></div>` : '';
-  return railHTML(t.label, items.join('') + more);
+  return railHTML(t.label, items.join('') + more).replace('<section>', `<section data-rec="${t.id}">`);
 }
 /* ---------- Watchlist (Serien-Watchlist-Konto): am Schauen zuerst, dann geplant ---------- */
 function wlPicks(type) {
@@ -504,8 +505,15 @@ function renderRecs() {
       $('#serRecs').innerHTML = setup; $('#movRecs').innerHTML = setup;
       return;
     }
-    const tabs = TM.tabs();
-    $('#homeRecs').innerHTML = wlRowHTML() + tabs.filter(t => ['forYou', 'top', 'mTop'].includes(t.id)).map(t => recRowHTML(t, t.type === 'movie' ? 'movies' : 'series')).join('');
+    const tabs = TM.tabs(), by = id => tabs.find(t => t.id === id);
+    // Startseite: Persönliches zuerst, dann Neues beim Anbieter, Trends und eine wechselnde Genre-Reihe
+    const hUsed = new Set(), row = (t, more) => t ? recRowHTML(t, more ? (t.type === 'movie' ? 'movies' : 'series') : null, hUsed) : '';
+    const gTv = DISC.genreOfDay('tv', tabs), gMov = DISC.genreOfDay('movie', tabs);
+    const gLbl = (t, w) => t && Object.assign({}, t, { label: /serie|film|anime|doku/i.test(t.label) ? 'Heute: ' + t.label : `${w}-Tipp: ${t.label}` });
+    $('#homeRecs').innerHTML = wlRowHTML() + row(by('forYou'), true) + row(by('because')) + DISC.newRowHTML('series')
+      + row(by('mForYou'), true) + row(by('mBecause')) + DISC.newRowHTML('vod')
+      + row(by('top'), true) + row(by('mTop'), true)
+      + row(gLbl(gTv, 'Serien')) + row(gLbl(gMov, 'Film'));
     const view = type => {
       const used = new Set(), own = tabs.filter(t => (t.type === 'movie') === (type === 'movie'));
       const top = own.filter(t => !t.genre).map(t => recRowHTML(t, null, used)).join('');
@@ -515,6 +523,12 @@ function renderRecs() {
     $('#serRecs').innerHTML = view('tv');
     $('#movRecs').innerHTML = view('movie');
   });
+  markRecs();
+}
+/** Vorne sichtbare Empfehlungen der aktuellen Ansicht zählen (für die Abnutzung). */
+function markRecs() {
+  const box = { home: '#homeRecs', series: '#serRecs', movies: '#movRecs' }[state.view];
+  if (box) DISC.mark($(box));
 }
 
 /* ---------- Suche: eine Stelle für Sender, Serien und Filme ---------- */
@@ -659,6 +673,10 @@ function renderWlGroup() {
     <div class="form-actions"><button class="btn small focusable" id="tmdbSave" type="button">Schlüssel speichern</button></div>
     <div class="form-grid"><input class="focusable field" id="omdbKey" placeholder="OMDb-Schlüssel für IMDb, Rotten Tomatoes, Metacritic (optional)" value="${esc((state.settings.omdbKey || '').trim())}" autocomplete="off" /></div>
     <div class="form-actions"><button class="btn small focusable" id="omdbSave" type="button">OMDb-Schlüssel speichern</button></div>`;
+  const nHide = (state.settings.wlHide || []).length;
+  html += `<div class="row-item"><div class="meta"><b>Vorschläge auffrischen</b>
+    <small>${nHide ? nHide + ' Titel mit „Kein Interesse“ ausgeblendet · ' : ''}Oft gezeigte, nie geöffnete Titel rutschen automatisch nach hinten</small></div>
+    <div class="actions"><button class="mini focusable" id="discReset">Alles wieder zeigen</button></div></div>`;
   const active = document.activeElement && document.activeElement.closest && document.activeElement.closest('#wlGroup');
   if (active && document.activeElement.tagName === 'INPUT') return; // Eingabe nicht unterbrechen
   $('#wlGroup').innerHTML = html;
@@ -921,6 +939,7 @@ function renderRecsSoon() { clearTimeout(recsTimer); recsTimer = setTimeout(rend
 async function openSheet(key) {
   const p = TM.find(key);
   if (!p) return;
+  DISC.open(key);
   if (!sheetOpen) { lastFocus = document.activeElement; sheetOpen = true; pushOverlay('sheet'); $('#sheet').classList.add('open'); sheetAnim(); }
   renderSheet(p, TM.details_[key]);
   if (!TM.details_[key]) {
@@ -1005,6 +1024,11 @@ function castHTML(d) {
   if (!c || !c.length) return '';
   return `<div class="cast" aria-label="Besetzung">${c.slice(0, 10).map(x => `<span class="cast-p"><span class="ph"><img src="${TM.IMG}w185${esc(x.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><b>${esc(x.n)}</b>${x.r ? `<small>${esc(x.r)}</small>` : ''}</span>`).join('')}</div>`;
 }
+/** „Kein Interesse“: nur für Vorschläge, die weder auf der Watchlist stehen noch schon ausgeblendet sind. */
+function nopeBtn(p, onList) {
+  const k = p.type + ':' + p.id;
+  return onList || (state.settings.wlHide || []).includes(k) ? '' : `<button class="btn focusable" id="shNope" type="button">Kein Interesse</button>`;
+}
 function renderSheet(p, d) {
   const key = p.type + ':' + p.id;
   const bd = (d && d.backdrop_path) || p.backdrop;
@@ -1039,7 +1063,7 @@ function renderSheet(p, d) {
         <button class="btn primary focusable" id="shIptv" data-iptv="${key}">${ICO.x('play')}Beim Anbieter ansehen</button>
         ${TR.btnHTML(key, p.title)}
         ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? ICO.x('check') + 'Watchlist' : ICO.x('plus') + 'Watchlist'}</button>` : ''}
-        <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>
+        <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>${nopeBtn(p, onList)}
         <button class="btn round focusable" id="shClose" aria-label="Schließen" title="Schließen">${ICO.x('close')}</button>
       </div>
       ${RATE.starsHTML(p)}
@@ -1059,11 +1083,17 @@ function renderSheet(p, d) {
       <button class="btn primary focusable" id="shIptv" data-iptv="${key}">${ICO.x('play')}Beim Anbieter ansehen</button>
       ${TR.btnHTML(key, p.title)}
       ${WL.connected ? `<button class="btn focusable ${onList ? 'on' : ''}" id="shAdd">${onList ? ICO.x('check') + 'Watchlist' : ICO.x('plus') + 'Watchlist'}</button>` : ''}
-      <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>
+      <button class="btn focusable" id="shLive" data-livesearch="${esc(p.title)}">${ICO.x('search')}Suchen</button>${nopeBtn(p, onList)}
       <button class="btn round focusable" id="shClose" aria-label="Schließen" title="Schließen">${ICO.x('close')}</button>
     </div>
     ${castHTML(d)}${typeof WLV !== 'undefined' ? WLV.panelHTML(p, d) : ''}</div></div>`;
   if (!mv && typeof WLV !== 'undefined') WLV.bind(p, d);
+  const nope = $('#shNope');
+  if (nope) nope.onclick = () => {
+    DISC.hide(key);
+    toast(`„${p.title}“ wird nicht mehr vorgeschlagen`);
+    closeSheet(); renderRecsSoon();
+  };
   const add = $('#shAdd');
   if (add) add.onclick = async () => {
     if (add.dataset.busy) return;
@@ -2070,6 +2100,7 @@ function show(view, fromTab) {
     if (view === 'wl' && typeof WLV !== 'undefined') { keepFocus(() => WLV.render()); WL.refreshItems(false).then(() => { if (state.view === 'wl') keepFocus(() => WLV.render()); }).catch(() => {}); }
   };
   if (fromTab) requestAnimationFrame(() => setTimeout(build, 0)); else build();
+  setTimeout(markRecs, 1500);
   const tabView = TAB_OF[view] || view;
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
   $$('.tabbar [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === tabView));
@@ -4008,6 +4039,7 @@ document.addEventListener('click', e => {
   // Serien-Watchlist & TMDB (dynamisch gerendert)
   if (t.closest('#wlLogin')) return wlLogin();
   if (t.closest('#wlLogout')) { WL.logout(); TM.clear(); renderSettings(); loadDiscover(true); toast('Abgemeldet'); return; }
+  if (t.closest('#discReset')) { DISC.reset(); DISC.unhideAll(); renderWlGroup(); renderRecs(); toast('Vorschläge zurückgesetzt'); return; }
   if (t.closest('#wlReload')) { toast('Lade Empfehlungen …'); loadDiscover(true); return; }
   if (t.closest('#omdbSave')) {
     state.settings.omdbKey = $('#omdbKey').value.trim(); persist(); RATE.omdb = {};
